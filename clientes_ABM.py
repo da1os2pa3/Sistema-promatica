@@ -97,7 +97,8 @@ class DatosClientes:
             id_nuevo = cur.lastrowid
             return id_nuevo
         except Exception:
-            cnn.rollback()
+            if cnn is not None:
+                cnn.rollback()
             raise
         finally:
             if cur is not None:
@@ -150,7 +151,8 @@ class DatosClientes:
             cnn.commit()
             return
         except Exception:
-            cnn.rollback()
+            if cnn is not None:
+                cnn.rollback()
             raise
         finally:
             if cur is not None:
@@ -173,7 +175,8 @@ class DatosClientes:
             cnn.commit()
             return n
         except Exception:
-            cnn.rollback()
+            if cnn is not None:
+                cnn.rollback()
             raise
         finally:
             if cur is not None:

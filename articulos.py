@@ -2,7 +2,7 @@ import os
 import tkinter as tk
 import tkinter.font as tkfont
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import InvalidOperation, Decimal, ROUND_HALF_UP
 from tkinter import ttk, filedialog
 
 from PIL import Image, ImageTk
@@ -217,11 +217,11 @@ class ClaseArticulos(tk.Frame):
             # convierto fecha de 2024-12-19 a 19/12/2024
             forma_normal = fecha_str_reves_normal(self, datetime.strftime(row[11], '%Y-%m-%d'), False)
 
-            val1 = (Decimal(str(row[6])) * (1 + (Decimal(str(row[7])) / Decimal(100)))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            val2 = (((1 + (Decimal(str(row[9])) / Decimal(100))) * (Decimal(str(self.sv_dolar_actual.get())))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+            val1 = (Decimal(str(row[6])) * (1 + (Decimal(str(row[7])) / Decimal(100)))).quantize(Decimal('0.01'),
+                                                                                                 rounding=ROUND_HALF_UP)
+            val2 = (((1 + (Decimal(str(row[9])) / Decimal(100))) * (Decimal(str(self.sv_dolar_actual.get())))).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP))
             precio_final_pesos = val1 * val2
-            # precio_final_pesos = Decimal((row[6]*(1+(row[7]/100))) *
-            #                                  (1+(row[9]/100))) * Decimal(self.sv_dolar_actual.get())
 
             self.grid_articulos.insert("", "end", tags=color, text=row[0], values=(row[1], row[2], row[3],
                                                   row[4], formatear_cifra(precio_final_pesos), row[6], row[5], row[7],
@@ -249,7 +249,6 @@ class ClaseArticulos(tk.Frame):
         else:
             for item in children:
                 texto = self.grid_articulos.item(item, "text")
-                # print(str(set_foco) + " " + str(texto))
                 if str(texto).strip() == str(set_foco).strip():  # suponiendo que el ID está en la columna 0
                     self.grid_articulos.update_idletasks()
                     self.grid_articulos.focus_set()
@@ -281,7 +280,6 @@ class ClaseArticulos(tk.Frame):
             self.entry_codbar,
             self.entry_imagen_art,
             self.entry_costo_neto_dolar,
-            #self.entry_costo_neto_pesos,
             self.combo_iva,
             self.entry_tasa_percep,
             self.entry_tasa_ganancia,
@@ -303,7 +301,6 @@ class ClaseArticulos(tk.Frame):
             self.entry_codbar,
             self.entry_imagen_art,
             self.entry_costo_neto_dolar,
-            #self.entry_costo_neto_pesos,
             self.combo_iva,
             self.entry_tasa_percep,
             self.entry_tasa_ganancia,
@@ -422,6 +419,7 @@ class ClaseArticulos(tk.Frame):
 
         # Cambio el formato de la fecha
         self.entry_fechaultact.insert(0, date.today().strftime('%d/%m/%Y'))
+        self.sv_tasa_percep.set("2.5")
         self.entry_codigo.focus()
 
     def feditar(self):
@@ -529,7 +527,9 @@ class ClaseArticulos(tk.Frame):
             self.status.set_status("⚠ Campos obligatorio Codigo", "warn")
             self.entry_descripcion.focus()
             return
+
         estado = self.estado_numero(self.sv_costo_neto_dolar)
+
         if estado == "vacio" or estado == "cero":
             self.status.set_status("⚠ Coloque costo del articulo", "warn")
             self.entry_costo_neto_dolar.focus()
@@ -557,25 +557,22 @@ class ClaseArticulos(tk.Frame):
                 self.fecha_aux = datetime.strptime(self.sv_fechaultact.get(), '%d/%m/%Y')
         # ------------------------------------------------------------------------------------
 
-        # Preparo Diccionario ----------------------------------------------------------------
         articulos = {
-            #"Id": self.var_Id,
-            "Id":          self.clave,
-            "codigo":      self.sv_codigo.get(),
-            "descripcion": self.sv_descripcion.get(),
-            "marca":       self.combo_marca.get(),
-            "rubro":       self.combo_rubro.get(),
-            "codbar":      self.sv_codbar.get(),
-            "costodolar":  self.sv_costo_neto_dolar.get(),
-            "iva":         self.combo_iva.get(),
-            "percep":      self.sv_tasa_percep.get(),
-            "porcgan":     self.sv_tasa_ganancia.get(),
-            "observa":     self.sv_observa.get(),
-            "ultact":      self.fecha_aux,
-            "costohist":   self.sv_costo_historico.get(),
-            "imagen":      self.sv_imagen_Art.get(),
+            "Id": self.clave,
+            "codigo": self.sv_codigo.get(),
+            "descripcion": self.sv_descripcion.get().strip(),
+            "marca": self.combo_marca.get().strip(),
+            "rubro": self.combo_rubro.get().strip(),
+            "codbar": self.sv_codbar.get().strip(),  # mejor str si puede empezar con 0
+            "costodolar": self.parse_decimal(self.sv_costo_neto_dolar.get()),
+            "iva": self.parse_decimal(self.combo_iva.get()),
+            "percep": self.parse_decimal(self.sv_tasa_percep.get()),
+            "porcgan": self.parse_decimal(self.sv_tasa_ganancia.get()),
+            "observa": self.sv_observa.get().strip(),
+            "ultact": self.fecha_aux,
+            "costohist": self.parse_decimal(self.sv_costo_historico.get()),
+            "imagen": self.sv_imagen_Art.get().strip(),
         }
-        # ------------------------------------------------------------------------------------
 
         id_ref = ""
 
@@ -854,485 +851,6 @@ class ClaseArticulos(tk.Frame):
 
             self.status.set_status("❌ Error de busqueda - Revise caracteres no admitidos", str(e))
             self.entry_buscar_articulo.focus()
-
-    # -----------------------------------------------------------------
-    # CALCULOS -*-
-    # -----------------------------------------------------------------
-
-    def calcular(self, que_campo):
-
-        # --- CORRECCIÓN de 2do nivel: forzar formato válido en todos los entrys
-        # que se van a usar y verificar variables calculadas en los stringvars
-        self.varFuncion_new.corregir_al_salir(self.entry_total_precio_venta)
-        self.varFuncion_new.corregir_al_salir(self.entry_tasa_ganancia)
-        self.varFuncion_new.corregir_al_salir(self.entry_tasa_percep)
-        self.varFuncion_new.corregir_al_salir(self.entry_costo_neto_pesos)
-        self.varFuncion_new.corregir_al_salir(self.entry_costo_neto_dolar)
-        self.varFuncion_new.corregir_al_salir(self.entry_costo_historico)
-        # ---------------------------------------------------------------------------------
-
-        # self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(self.sv_costo_neto_dolar.get(),
-        #                                                                     self.sv_dolar_actual.get(),
-        #                                                                     self.combo_iva.get(),
-        #                                                                     self.sv_tasa_percep.get(),
-        #                                                                     self.sv_tasa_ganancia.get(),
-        #                                                                     self.sv_recargo_tarjeta.get())
-
-        #try:
-        a = 0
-        if a == 0:
-            self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(
-                self.sv_costo_neto_dolar.get(),
-                self.sv_dolar_actual.get(),
-                self.combo_iva.get(),
-                self.sv_tasa_percep.get(),
-                self.sv_tasa_ganancia.get(),
-                self.sv_recargo_tarjeta.get(),
-            )
-        # except ValueError as error:
-        #     self.varFuncion_new.mostrar_error(str(error))
-        #     self.status.set_status("❌ Revise los datos numéricos", "")
-        #     return
-
-        self.lista_calculos.append(self.sv_dolar_actual.get())
-
-        # print(self.lista_calculos)
-        # print(self.lista_calculos[0]) # retorno_neto_pesos
-        # print(self.lista_calculos[1]) # retorno_importe_iva_pesos
-        # print(self.lista_calculos[2]) # retorno_importe_percepcion_pesos
-        # print(self.lista_calculos[3]) # retorno_bruto_pesos
-        # print(self.lista_calculos[4]) # retorno_ganancia_pesos
-        # print(self.lista_calculos[5]) # retorno_precio_venta_pesos
-        # print(self.lista_calculos[6]) # retorno_importe_recargo_pesos
-        # print(self.lista_calculos[7]) # retorno_precio_venta_pesos_con_recargo
-        # print(self.lista_calculos[8]) # retorno_dolar_actual
-
-        try:
-        # a = 0
-        # if a == 0:
-
-            # Verifica que costos no esten en cero, porque sino da error el calculo de precio de venta final (divide zero)
-            if que_campo != "nada":
-
-                # lista_calculos[0] IM PORTE COSTO PESOS NETO
-                if Decimal(self.sv_costo_neto_dolar.get()) == 0 and self.lista_calculos[0] == 0:
-                    messagebox.showwarning("Cuidado", "Debe colocar costo", parent=self)
-                    self.entry_costo_neto_dolar.focus()
-                    return
-
-            if que_campo == "dolar":
-
-                # self.lista_calculos[0] = costo neto pesos
-                val1 = Decimal(str(self.lista_calculos[0])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_costo_neto_pesos.set(value=str(val1))
-
-            elif que_campo == "nada":
-                 pass
-
-            elif que_campo == "pesos":
-
-                #--------------------------------------------------------
-                # Calculo el costo en dolares a partir del ingreso de pesos
-                #--------------------------------------------------------
-                # self.lista_calculos[0] = costo neto pesos
-                # lista_calculos[8] = valor del dolar_hoy
-                # lista_calculos[0] = importe neto pesos
-                x_calc_dolar_neto = (Decimal(self.lista_calculos[0]) / Decimal(self.lista_calculos[8])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_costo_neto_dolar.set(value=str(x_calc_dolar_neto))
-
-            elif que_campo == "iva":
-
-                # ----------------------------------------------------------------------
-                # Calculo el importe del iva correspondiente segun la tasa seleccionada
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[1] = importe del iva
-                val1 = Decimal(str(self.lista_calculos[1])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_total_iva.set(value=str(val1))
-
-            elif que_campo == "percep":
-
-                # ----------------------------------------------------------------------
-                # Calculo el importe del impuesto interno correspondiente segun la tasa seleccionada
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[2] = importe del impuesto interno
-                val1 = Decimal(str(self.lista_calculos[2])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_total_percep.set(value=str(val1))
-
-            elif que_campo == "porgan":
-
-                # ----------------------------------------------------------------------
-                # Calculo el importe de la ganancia segun la tasa seleccionada
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[4] = importe de la ganancia
-                val1 = Decimal(str(self.lista_calculos[4])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_total_ganancia.set(value=str(val1))
-
-            elif que_campo == "totales":
-
-                # Aca es "SI CAMBIO" el total de venta en pesos. Debo recalcular el nuevo porc. % de ganancia
-                # y el importe de ganancia
-
-                # Nuevo % de ganancia
-                val1 = Decimal(self.sv_total_precio_venta.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                val2 = Decimal(self.sv_costo_pesos_bruto.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                val3 = (((val1 - val2) / val2) * Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_tasa_ganancia.set(value=str(val3))
-
-                # # Funcion que devuelve los calculos necesarios
-                # self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(self.sv_costo_neto_dolar.get(),
-                #                                                                     self.sv_dolar_actual.get(),
-                #                                                                     self.combo_iva.get(),
-                #                                                                     self.sv_tasa_percep.get(),
-                #                                                                     self.sv_tasa_ganancia.get(),
-                #                                                                     self.sv_recargo_tarjeta.get())
-
-                try:
-                    self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(
-                        self.sv_costo_neto_dolar.get(),
-                        self.sv_dolar_actual.get(),
-                        self.combo_iva.get(),
-                        self.sv_tasa_percep.get(),
-                        self.sv_tasa_ganancia.get(),
-                        self.sv_recargo_tarjeta.get(),
-                    )
-                except ValueError as error:
-                    self.varFuncion_new.mostrar_error(str(error))
-                    self.status.set_status("❌ Revise los datos numéricos", "")
-                    return
-
-                # añado a la lista el valor del dolar hoy, para manejarlo tambien como parametro
-                self.lista_calculos.append(self.sv_dolar_actual.get())
-
-                # ----------------------------------------------------------------------
-                # Ahora recalculo el nuevo importe de la ganancia
-                # ----------------------------------------------------------------------
-                # val1 = Decimal(self.sv_tasa_ganancia.get())
-                # val2 = Decimal(self.sv_subtotal.get())
-                # self.sv_total_ganancia.set(value=str(((val1 * val2) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
-                val1 = Decimal(self.sv_tasa_ganancia.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                val2 = Decimal(self.sv_subtotal.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                val3 = ((val1*val2) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_total_ganancia.set(value=str(val3))
-
-                # ----------------------------------------------------------------------
-                # calculo el precio de venta con el recargo por venta con tarjeta
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[7] = IMPORTE TOTAL VENTA MAS RECARGO DE TARJETA
-                val1 = Decimal(str(self.lista_calculos[7])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_total_precio_venta_mas10.set(value=str(val1))
-                return
-
-            elif que_campo == "limp":
-
-                # ----------------------------------------------------------------------
-                # limpìa todos los campos al darle cancelar
-                # ----------------------------------------------------------------------
-                self.sv_total_iva.set(value="0.00")
-                self.sv_subtotal.set(value="0.00")
-                self.sv_total_ganancia.set(value="0.00")
-                self.sv_costo_pesos_bruto.set(value="0.00")
-                self.sv_costo_dolar_bruto.set(value="0.00")
-                return
-
-            elif que_campo == "completo":
-
-                # ----------------------------------------------------------------------
-                # Calculo el costo neto en dolares
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[0] = IMPORTE PESOS NETO
-                self.sv_costo_neto_pesos.set(value=self.lista_calculos[0])
-
-                # ----------------------------------------------------------------------
-                # Calculo el costo en pesos neto a partir del ingreso de pesos
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[0] = IMPORTE PESOS NETO
-                # self.lista_calculos[8] = IMPORTE VALOR DOLAR HOY
-                # x_dolar_actual = Decimal(self.sv_dolar_actual.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                x_calc_dolar_neto = (Decimal(self.lista_calculos[0]) / Decimal(self.lista_calculos[8])).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_costo_neto_dolar.set(value=str(x_calc_dolar_neto))
-
-                # ----------------------------------------------------------------------
-                # Calculo el iva correspondiente segun la tasa seleccionada
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
-                self.sv_total_iva.set(value=self.lista_calculos[1])
-
-                # ----------------------------------------------------------------------
-                # Calculo el Impuesto Interno
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
-                self.sv_total_percep.set(value=self.lista_calculos[2])
-
-                # ----------------------------------------------------------------------
-                # Calculo la ganancia
-                # ----------------------------------------------------------------------
-                # self.lista_calculos[0] = IMPORTE DE VENTA NETO EN PESOS
-                # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
-                # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
-                val1 = (Decimal(self.lista_calculos[0]) + Decimal(self.lista_calculos[1]) + Decimal(
-                    self.lista_calculos[2])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_subtotal.set(value=str(val1))
-
-                val1 = Decimal(self.sv_tasa_ganancia.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                val2 = Decimal(self.sv_subtotal.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_total_ganancia.set(value=str(((val1 * val2) / Decimal("100"))))
-
-                # Vulevo a calcular con los nuevos valores modificados
-                self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(self.sv_costo_neto_dolar.get(),
-                                                                           self.sv_dolar_actual.get(),
-                                                                           self.combo_iva.get(),
-                                                                           self.sv_tasa_percep.get(),
-                                                                           self.sv_tasa_ganancia.get(),
-                                                                           self.sv_recargo_tarjeta.get())
-
-                # añado a la lista el valor del dolar hoy, para manejarlo tambien como parametro
-                self.lista_calculos.append(self.sv_dolar_actual.get())
-
-
-            # ---------------------------------------------------------------------
-            # Aca se recalculan todos los totales por si se modifica algo
-            # ---------------------------------------------------------------------
-            # Total IVA
-            # ---------------------------------------------------------------------
-            # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
-            self.sv_total_iva.set(value=self.lista_calculos[1])
-
-            # ---------------------------------------------------------------------
-            # Subtotal
-            # ---------------------------------------------------------------------
-            # self.lista_calculos[0] = IMPORTE DE VENTA NETO EN PESOS
-            # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
-            # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
-            val1 = Decimal(self.lista_calculos[0]+self.lista_calculos[1]+self.lista_calculos[2]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-            self.sv_subtotal.set(value=str(val1))
-
-            # ---------------------------------------------------------------------
-            # pesos y dolar bruto con impuestos
-            # ---------------------------------------------------------------------
-            x_dolar_actual = Decimal(self.sv_dolar_actual.get())
-            # self.lista_calculos[3] = IMPORTE BRUTO PESOS
-            self.sv_costo_pesos_bruto.set(value=self.lista_calculos[3])
-
-            # self.lista_calculos[3] = IMPORTE BRUTO PESOS
-            val1 = Decimal(self.lista_calculos[3]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            val2 = Decimal(x_dolar_actual).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            costo_dolar_bruto = 0
-            if val2 != 0:
-                costo_dolar_bruto = (val1 / val2).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            self.sv_costo_dolar_bruto.set(value=str(costo_dolar_bruto))
-
-            # ---------------------------------------------------------------------
-            # importe pesos de la ganancia
-            # ---------------------------------------------------------------------
-            # self.lista_calculos[4] = IMPORTE DE LA GANANCIA EN PESOS
-            self.sv_total_ganancia.set(value=self.lista_calculos[4])
-
-            # ---------------------------------------------------------------------
-            # Total venta en pesos con la ganancia incluida
-            # ---------------------------------------------------------------------
-            # self.lista_calculos[0] = IMPORTE DE VENTA NETO EN PESOS
-            # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
-            # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
-            # self.lista_calculos[4] = IMPORTE DE LA GANANCIA EN PESOS
-            x_calc_total_ventas = self.lista_calculos[0]+self.lista_calculos[1]+self.lista_calculos[2]+self.lista_calculos[4]
-            val1 = Decimal(str(x_calc_total_ventas)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            self.sv_total_precio_venta.set(str(val1))
-
-            # ---------------------------------------------------------------------
-            # calculo el precio de venta con el recargo por venta con tarjeta
-            # ---------------------------------------------------------------------
-            # self.lista_calculos[7] = IMPORTE TOTAL DE LA VENTA MAS EL RECARGO DE TARJETA EN PESOS
-            val1 = Decimal(str(self.lista_calculos[7])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            self.sv_total_precio_venta_mas10.set(value=str(val1))
-
-        except ValueError as e:
-
-            self.status.set_status("❌ Except_error - Revise datos numericos", str(e))
-            self.entry_costo_historico.focus()
-            return
-
-        except Exception as e:
-            print(f"Error no controlado: {e}")
-            self.varFuncion_new.mostrar_error()
-            return
-
-
-
-
-
-        # &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
-        # try:
-        # # a = 0
-        # # if a == 0:
-        #
-        #     # Verifica que costos no esten en cero, porque sino da error el calculo de precio de venta final (divide zero)
-        #     if que_campo != "nada":
-        #         if float(self.sv_costo_neto_dolar.get()) == 0 and float(self.sv_costo_neto_pesos.get()) == 0:
-        #             messagebox.showwarning("Cuidado", "Debe colocar costo", parent=self)
-        #             self.entry_costo_neto_dolar.focus()
-        #             return
-        #
-        #     if que_campo == "dolar":
-        #         # Calulo el costo neto en dolar
-        #         x_costo_neto_dolar = float(self.sv_costo_neto_dolar.get())
-        #         x_valor_dolar_hoy = float(self.sv_dolar_actual.get())
-        #         #calc_pesos_neto = round((float(self.sv_costo_neto_dolar.get()) * float(self.sv_dolar_actual.get())), 2)
-        #         calc_pesos_neto = round((x_costo_neto_dolar * x_valor_dolar_hoy), 2)
-        #         #self.sv_costo_neto_pesos.set(value=str(round(float(calc_pesos_neto), 2)))
-        #         self.sv_costo_neto_pesos.set(value=str(round(calc_pesos_neto, 2)))
-        #
-        #     elif que_campo == "nada":
-        #         pass
-        #
-        #     elif que_campo == "pesos":
-        #
-        #         # Calculo el costo en pesos a partir del ingreso de pesos
-        #         x_costo_neto_pesos = float(self.sv_costo_neto_pesos.get())
-        #         x_valor_dolar_hoy = float(self.sv_dolar_actual.get())
-        #         x_calc_dolar_neto = round(( x_costo_neto_pesos / x_valor_dolar_hoy ), 2)
-        #         self.sv_costo_neto_dolar.set(value=str(round(x_calc_dolar_neto, 2)))
-        #
-        #     elif que_campo == "iva":
-        #
-        #         # Calculo el iva correspondiente segun la tasa seleccionada
-        #         val1 = float(self.combo_iva.get())
-        #         val2 = float(self.sv_costo_neto_pesos.get())
-        #         self.sv_total_iva.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #     elif que_campo == "percep":
-        #
-        #         # Calculo el Impuesto Interno
-        #         val1 = float(self.sv_tasa_percep.get())
-        #         val2 = float(self.sv_costo_neto_pesos.get())
-        #         self.sv_total_percep.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #     elif que_campo == "porgan":
-        #
-        #         # Calculo el porcentaje de ganancia importe
-        #         val1 = float(self.sv_tasa_ganancia.get())
-        #         val2 = float(self.sv_subtotal.get())
-        #         self.sv_total_ganancia.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #     elif que_campo == "totales":
-        #
-        #         # Aca es si cambio el total de venta en pesos
-        #         # Debo recalcular el nuevo porc. % de ganancia y el importe de ganancia
-        #
-        #         # Nuevo porcentaje ganancias
-        #         x_total_precio_venta = float(self.sv_total_precio_venta.get())
-        #         x_subtotal = float(self.sv_subtotal.get())
-        #         val8 = round((((x_total_precio_venta - x_subtotal) * 100) / x_subtotal), 2)
-        #         self.sv_tasa_ganancia.set(value=str(val8))
-        #
-        #         # Ahora recalculo el nuevo importe de la ganancia
-        #         val1 = float(self.sv_tasa_ganancia.get())
-        #         val2 = float(self.sv_subtotal.get())
-        #         self.sv_total_ganancia.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #         # calculo el precio de venta con el recargo por venta con tarjeta
-        #         x_calc_total_ventas = float(self.sv_total_precio_venta.get())
-        #         x_recargo_tarjeta = float(self.sv_recargo_tarjeta.get())
-        #         x_calc_total_ventas_mas10 = x_calc_total_ventas * ((x_recargo_tarjeta / 100) + 1)
-        #         self.sv_total_precio_venta_mas10.set(value=str(round(x_calc_total_ventas_mas10, 2)))
-        #         return
-        #
-        #     elif que_campo == "limp":
-        #
-        #         # limpìa todos los campos al darle cancelar
-        #         self.sv_total_iva.set(value="0.00")
-        #         self.sv_subtotal.set(value="0.00")
-        #         self.sv_total_ganancia.set(value="0.00")
-        #         self.sv_costo_pesos_bruto.set(value="0.00")
-        #         self.sv_costo_dolar_bruto.set(value="0.00")
-        #         return
-        #
-        #     elif que_campo == "completo":
-        #
-        #         # Calculo el costo neto en dolares
-        #         x_costo_neto_dolar = float(self.sv_costo_neto_dolar.get())
-        #         x_dolar_actual = float(self.sv_dolar_actual.get())
-        #         x_calc_pesos_neto = round((x_costo_neto_dolar * x_dolar_actual), 2)
-        #
-        #         # self.sv_costo_neto_pesos.set(value=0)
-        #         self.sv_costo_neto_pesos.set(value=str(x_calc_pesos_neto))
-        #
-        #         # Calculo el costo en pesos neto a partir del ingreso de pesos
-        #         x_costo_neto_pesos = float(self.sv_costo_neto_pesos.get())
-        #         x_dolar_actual = float(self.sv_dolar_actual.get())
-        #         x_calc_dolar_neto = str(round((x_costo_neto_pesos / x_dolar_actual), 2))
-        #
-        #         # self.sv_costo_neto_dolar.set(value=0)
-        #         self.sv_costo_neto_dolar.set(value=x_calc_dolar_neto)
-        #
-        #         # Calculo el iva correspondiente segun la tasa seleccionada
-        #         val1 = float(self.combo_iva.get())
-        #         val2 = float(self.sv_costo_neto_pesos.get())
-        #         self.sv_total_iva.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #         # Calculo el Impuesto Interno
-        #         val1 = float(self.sv_tasa_percep.get())
-        #         val2 = float(self.sv_costo_neto_pesos.get())
-        #         self.sv_total_percep.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #         # Calculo la ganancia
-        #         x_costo_neto_pesos = float(self.sv_costo_neto_pesos.get())
-        #         x_total_iva = float(self.sv_total_iva.get())
-        #         x_total_percep = float(self.sv_total_percep.get())
-        #         self.sv_subtotal.set(value=str(round((x_costo_neto_pesos + x_total_iva + x_total_percep), 2)))
-        #
-        #         val1 = float(self.sv_tasa_ganancia.get())
-        #         val2 = float(self.sv_subtotal.get())
-        #         self.sv_total_ganancia.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #     # Aca se recalculan todos los totales por si se modifica algo
-        #     # Total IVA
-        #     val1 = float(self.combo_iva.get())
-        #     val2 = float(self.sv_costo_neto_pesos.get())
-        #     self.sv_total_iva.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #     # Subtotal
-        #     x_costo_neto_pesos = float(self.sv_costo_neto_pesos.get())
-        #     x_total_iva = float(self.sv_total_iva.get())
-        #     x_total_percep = float(self.sv_total_percep.get())
-        #     self.sv_subtotal.set(value=str(round((x_costo_neto_pesos + x_total_iva + x_total_percep), 2)))
-        #
-        #     # pesos y dolar bruto con impuestos
-        #     x_subtotal = float(self.sv_subtotal.get())
-        #     x_dolar_actual = float(self.sv_dolar_actual.get())
-        #     self.sv_costo_pesos_bruto.set(value=str(round(x_subtotal, 2)))
-        #     self.sv_costo_dolar_bruto.set(value=str(round((x_subtotal / x_dolar_actual), 4)))
-        #
-        #     # importe pesos de la ganancia
-        #     val1 = float(self.sv_tasa_ganancia.get())
-        #     val2 = float(self.sv_subtotal.get())
-        #     self.sv_total_ganancia.set(value=str(round(((val1 * val2) / 100), 2)))
-        #
-        #     # Total venta en pesos con la ganancia incluida
-        #     x_costo_neto_pesos = float(self.sv_costo_neto_pesos.get())
-        #     x_total_iva = float(self.sv_total_iva.get())
-        #     x_total_percep = float(self.sv_total_percep.get())
-        #     x_total_ganancia = float(self.sv_total_ganancia.get())
-        #     x_calc_total_ventas = round((x_costo_neto_pesos + x_total_iva + x_total_percep + x_total_ganancia), 2)
-        #
-        #     self.sv_total_precio_venta.set(value=str(round(float(x_calc_total_ventas), 2)))
-        #
-        #     # calculo el precio de venta con el recargo por venta con tarjeta
-        #     x_recargo_tarjeta = float(self.sv_recargo_tarjeta.get())
-        #     x_calc_total_ventas_mas10 = x_calc_total_ventas * ((x_recargo_tarjeta / 100) + 1)
-        #     self.sv_total_precio_venta_mas10.set(value=str(round(float(x_calc_total_ventas_mas10), 2)))
-        #
-        # except ValueError as e:
-        #
-        #     self.status.set_status("❌ Except_error - Revise datos numericos", str(e))
-        #     self.entry_costo_historico.focus()
-        #     return
-        #
-        # except Exception as e:
-        #     print(f"Error no controlado: {e}")
-        #     self.varFuncion_new.mostrar_error()
-        #     return
 
     # --------------------------------------------------------------------------
     # PUNTEROS -*-
@@ -1818,6 +1336,371 @@ class ClaseArticulos(tk.Frame):
         # Coloco logo y titulo en posicion de pantalla
         self.lbl_png_articulos.grid(row=0, column=0, sticky="w", padx=4, ipadx=22)
         self.lbl_titulo.grid(row=0, column=1, padx=11, sticky="nsew")
+
+    @staticmethod
+    def parse_int(valor, default=None):
+        texto = valor.strip()
+        if not texto:
+            return default
+        return int(texto)  # lanza ValueError si tiene letras
+    @staticmethod
+    def parse_decimal(valor, default=Decimal("0")):
+        texto = valor.strip().replace(",", ".")
+        if not texto:
+            return default
+        try:
+            return Decimal(texto)
+        except InvalidOperation:
+            raise ValueError(f"Número decimal inválido: {valor!r}")
+
+
+
+    # -----------------------------------------------------------------
+    # CALCULOS -*-
+    # -----------------------------------------------------------------
+
+    # Funcion utilizada por calcular para la validacion de campos
+    def validar_campos(self):
+
+        def volver_al_campo(entry):
+            entry.focus_set()
+            entry.select_range(0, "end")
+
+        # 1. Depurar formato de todos los Entry editables
+        for entry in (
+                self.entry_total_precio_venta,
+                self.entry_tasa_ganancia,
+                self.entry_tasa_percep,
+                self.entry_costo_neto_pesos,
+                self.entry_costo_neto_dolar,
+                self.entry_costo_historico,
+        ):
+            self.varFuncion_new.corregir_al_salir(entry)
+
+        # 2. Leer valores ya limpios
+        precio_venta = round(float(self.sv_total_precio_venta.get()), 2)
+        costo_bruto = round(float(self.varFuncion_new.corregir_valor(self.sv_costo_pesos_bruto.get())), 2)
+        tasa_percep = round(float(self.sv_tasa_percep.get()), 2)
+        costo_neto_dolar = round(float(self.sv_costo_neto_dolar.get()), 2)
+        costo_historico = round(float(self.sv_costo_historico.get()), 2)
+
+        # 3. Validar reglas (negativos primero)
+        if precio_venta < 0:
+            messagebox.showwarning("Cuidado", "Precio de venta negativo - invalido", parent=self)
+            self.sv_total_precio_venta.set(value="0.00")
+            self.entry_total_precio_venta.after(10, lambda: volver_al_campo(self.entry_total_precio_venta))
+            return False
+        if precio_venta < costo_bruto:
+            messagebox.showwarning("Cuidado", "Tasa ganancia negativa - invalida", parent=self)
+            self.sv_tasa_ganancia.set(value="0.00")
+            self.sv_total_precio_venta.set(value="0.00")
+            self.entry_total_precio_venta.after(10, lambda: volver_al_campo(self.entry_total_precio_venta))
+            return False
+        if tasa_percep < 0:
+            messagebox.showwarning("Cuidado", "Tasa de percepcion negativa - invalido", parent=self)
+            self.sv_tasa_percep.set(value="0.00")
+            self.entry_tasa_percep.after(10, lambda: volver_al_campo(self.entry_tasa_percep))
+            return False
+        if costo_neto_dolar < 0:
+            messagebox.showwarning("Cuidado", "Valor costo dolar negativo - invalido", parent=self)
+            self.sv_costo_neto_dolar.set(value="0.00")
+            self.entry_costo_neto_dolar.after(10, lambda: volver_al_campo(self.entry_costo_neto_dolar))
+            return False
+        if costo_historico < 0:
+            messagebox.showwarning("Cuidado", "Valor costo historico - invalido", parent=self)
+            self.sv_costo_historico.set(value="0.00")
+            self.entry_costo_historico.after(10, lambda: volver_al_campo(self.entry_costo_historico))
+            return False
+        return True
+
+    def calcular(self, que_campo):
+
+        if not self.validar_campos():
+            return False
+
+        #try:
+        a = 0
+        if a == 0:
+            self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(
+                self.sv_costo_neto_dolar.get(),
+                self.sv_dolar_actual.get(),
+                self.combo_iva.get(),
+                self.sv_tasa_percep.get(),
+                self.sv_tasa_ganancia.get(),
+                self.sv_recargo_tarjeta.get(),
+            )
+        # except ValueError as error:
+        #     self.varFuncion_new.mostrar_error(str(error))
+        #     self.status.set_status("❌ Revise los datos numéricos", "")
+        #     return
+
+        self.lista_calculos.append(self.sv_dolar_actual.get())
+
+        # print(self.lista_calculos)
+        # print(self.lista_calculos[0]) # retorno_neto_pesos
+        # print(self.lista_calculos[1]) # retorno_importe_iva_pesos
+        # print(self.lista_calculos[2]) # retorno_importe_percepcion_pesos
+        # print(self.lista_calculos[3]) # retorno_bruto_pesos
+        # print(self.lista_calculos[4]) # retorno_ganancia_pesos
+        # print(self.lista_calculos[5]) # retorno_precio_venta_pesos
+        # print(self.lista_calculos[6]) # retorno_importe_recargo_pesos
+        # print(self.lista_calculos[7]) # retorno_precio_venta_pesos_con_recargo
+        # print(self.lista_calculos[8]) # retorno_dolar_actual
+
+        try:
+        # a = 0
+        # if a == 0:
+
+            # Verifica que costos no esten en cero, porque sino da error el calculo de precio de venta final (divide zero)
+            if que_campo != "nada":
+
+                # lista_calculos[0] IM PORTE COSTO PESOS NETO
+                if Decimal(self.sv_costo_neto_dolar.get()) == 0 and self.lista_calculos[0] == 0:
+                    messagebox.showwarning("Cuidado", "Debe colocar costo", parent=self)
+                    self.entry_costo_neto_dolar.focus()
+                    return
+
+            if que_campo == "dolar":
+
+                # self.lista_calculos[0] = costo neto pesos
+                val1 = Decimal(str(self.lista_calculos[0])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_costo_neto_pesos.set(value=str(val1))
+
+            elif que_campo == "nada":
+                 pass
+
+            elif que_campo == "pesos":
+
+                #--------------------------------------------------------
+                # Calculo el costo en dolares a partir del ingreso de pesos
+                #--------------------------------------------------------
+                # self.lista_calculos[0] = costo neto pesos
+                # lista_calculos[8] = valor del dolar_hoy
+                # lista_calculos[0] = importe neto pesos
+                x_calc_dolar_neto = (Decimal(self.lista_calculos[0]) / Decimal(self.lista_calculos[8])).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_costo_neto_dolar.set(value=str(x_calc_dolar_neto))
+
+            elif que_campo == "iva":
+
+                # ----------------------------------------------------------------------
+                # Calculo el importe del iva correspondiente segun la tasa seleccionada
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[1] = importe del iva
+                val1 = Decimal(str(self.lista_calculos[1])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_total_iva.set(value=str(val1))
+
+            elif que_campo == "percep":
+
+                # ----------------------------------------------------------------------
+                # Calculo el importe del impuesto interno correspondiente segun la tasa seleccionada
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[2] = importe del impuesto interno
+                val1 = Decimal(str(self.lista_calculos[2])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_total_percep.set(value=str(val1))
+
+            elif que_campo == "porgan":
+
+                # ----------------------------------------------------------------------
+                # Calculo el importe de la ganancia segun la tasa seleccionada y verifico que sea positiva
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[4] = importe de la ganancia
+                val1 = Decimal(str(self.lista_calculos[4])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                # if val1 < 0:
+                #     messagebox.showwarning("Cuidado", "Tasa ganancia negativa - invalida", parent=self)
+                #     self.sv_tasa_ganancia.set(value="0.00")
+                #     self.entry_tasa_ganancia.focus()
+                #     return
+                self.sv_total_ganancia.set(value=str(val1))
+
+            elif que_campo == "totales":
+
+                # Aca es "SI CAMBIO" el total de venta en pesos. Debo recalcular el nuevo porc. % de ganancia
+                # y el importe de ganancia
+
+                # Nuevo % de ganancia
+                val1 = Decimal(self.sv_total_precio_venta.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val2 = Decimal(self.sv_costo_pesos_bruto.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val3 = (((val1 - val2) / val2) * Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_tasa_ganancia.set(value=str(val3))
+
+                try:
+                    self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(
+                        self.sv_costo_neto_dolar.get(),
+                        self.sv_dolar_actual.get(),
+                        self.combo_iva.get(),
+                        self.sv_tasa_percep.get(),
+                        self.sv_tasa_ganancia.get(),
+                        self.sv_recargo_tarjeta.get(),
+                    )
+                except ValueError as error:
+                    self.varFuncion_new.mostrar_error(str(error))
+                    self.status.set_status("❌ Revise los datos numéricos", "")
+                    return
+
+                # añado a la lista el valor del dolar hoy, para manejarlo tambien como parametro
+                self.lista_calculos.append(self.sv_dolar_actual.get())
+
+                # ----------------------------------------------------------------------
+                # Ahora recalculo el nuevo importe de la ganancia
+                # ----------------------------------------------------------------------
+                # val1 = Decimal(self.sv_tasa_ganancia.get())
+                # val2 = Decimal(self.sv_subtotal.get())
+                val1 = Decimal(self.sv_tasa_ganancia.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val2 = Decimal(self.sv_subtotal.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val3 = ((val1*val2) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_total_ganancia.set(value=str(val3))
+
+                # ----------------------------------------------------------------------
+                # calculo el precio de venta con el recargo por venta con tarjeta
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[7] = IMPORTE TOTAL VENTA MAS RECARGO DE TARJETA
+                val1 = Decimal(str(self.lista_calculos[7])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_total_precio_venta_mas10.set(value=str(val1))
+                return
+
+            elif que_campo == "limp":
+
+                # ----------------------------------------------------------------------
+                # limpìa todos los campos al darle cancelar
+                # ----------------------------------------------------------------------
+                self.sv_total_iva.set(value="0.00")
+                self.sv_subtotal.set(value="0.00")
+                self.sv_total_ganancia.set(value="0.00")
+                self.sv_costo_pesos_bruto.set(value="0.00")
+                self.sv_costo_dolar_bruto.set(value="0.00")
+                return
+
+            elif que_campo == "completo":
+
+                # ----------------------------------------------------------------------
+                # Calculo el costo neto en dolares
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[0] = IMPORTE PESOS NETO
+                self.sv_costo_neto_pesos.set(value=self.lista_calculos[0])
+
+                # ----------------------------------------------------------------------
+                # Calculo el costo en pesos neto a partir del ingreso de pesos
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[0] = IMPORTE PESOS NETO
+                # self.lista_calculos[8] = IMPORTE VALOR DOLAR HOY
+                x_calc_dolar_neto = (Decimal(self.lista_calculos[0]) / Decimal(self.lista_calculos[8])).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_costo_neto_dolar.set(value=str(x_calc_dolar_neto))
+
+                # ----------------------------------------------------------------------
+                # Calculo el iva correspondiente segun la tasa seleccionada
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
+                self.sv_total_iva.set(value=self.lista_calculos[1])
+
+                # ----------------------------------------------------------------------
+                # Calculo el Impuesto Interno
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
+                self.sv_total_percep.set(value=self.lista_calculos[2])
+
+                # ----------------------------------------------------------------------
+                # Calculo la ganancia
+                # ----------------------------------------------------------------------
+                # self.lista_calculos[0] = IMPORTE DE VENTA NETO EN PESOS
+                # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
+                # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
+                val1 = (Decimal(self.lista_calculos[0]) + Decimal(self.lista_calculos[1]) + Decimal(
+                    self.lista_calculos[2])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_subtotal.set(value=str(val1))
+
+                val1 = Decimal(self.sv_tasa_ganancia.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val2 = Decimal(self.sv_subtotal.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_total_ganancia.set(value=str(((val1 * val2) / Decimal("100"))))
+
+                # Vulevo a calcular con los nuevos valores modificados
+                self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(self.sv_costo_neto_dolar.get(),
+                                                                           self.sv_dolar_actual.get(),
+                                                                           self.combo_iva.get(),
+                                                                           self.sv_tasa_percep.get(),
+                                                                           self.sv_tasa_ganancia.get(),
+                                                                           self.sv_recargo_tarjeta.get())
+
+                # añado a la lista el valor del dolar hoy, para manejarlo tambien como parametro
+                self.lista_calculos.append(self.sv_dolar_actual.get())
+
+
+            # ---------------------------------------------------------------------
+            # Aca se recalculan todos los totales por si se modifica algo
+            # ---------------------------------------------------------------------
+            # Total IVA
+            # ---------------------------------------------------------------------
+            # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
+            self.sv_total_iva.set(value=self.lista_calculos[1])
+
+            # ---------------------------------------------------------------------
+            # Subtotal
+            # ---------------------------------------------------------------------
+            # self.lista_calculos[0] = IMPORTE DE VENTA NETO EN PESOS
+            # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
+            # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
+            val1 = Decimal(self.lista_calculos[0] + self.lista_calculos[1] + self.lista_calculos[2]).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+            self.sv_subtotal.set(value=str(val1))
+
+            # ---------------------------------------------------------------------
+            # pesos y dolar bruto con impuestos
+            # ---------------------------------------------------------------------
+            x_dolar_actual = Decimal(self.sv_dolar_actual.get())
+            # self.lista_calculos[3] = IMPORTE BRUTO PESOS
+            self.sv_costo_pesos_bruto.set(value=self.lista_calculos[3])
+
+            # self.lista_calculos[3] = IMPORTE BRUTO PESOS
+            val1 = Decimal(self.lista_calculos[3]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            val2 = Decimal(x_dolar_actual).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            costo_dolar_bruto = 0
+            if val2 != 0:
+                costo_dolar_bruto = (val1 / val2).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            self.sv_costo_dolar_bruto.set(value=str(costo_dolar_bruto))
+
+            # ---------------------------------------------------------------------
+            # importe pesos de la ganancia
+            # ---------------------------------------------------------------------
+            # self.lista_calculos[4] = IMPORTE DE LA GANANCIA EN PESOS
+            self.sv_total_ganancia.set(value=self.lista_calculos[4])
+
+            # ---------------------------------------------------------------------
+            # Total venta en pesos con la ganancia incluida
+            # ---------------------------------------------------------------------
+            # self.lista_calculos[0] = IMPORTE DE VENTA NETO EN PESOS
+            # self.lista_calculos[1] = IMPORTE DEL IVA EN PESOS
+            # self.lista_calculos[2] = IMPORTE DEL IMPUESTO INTERNO EN PESOS
+            # self.lista_calculos[4] = IMPORTE DE LA GANANCIA EN PESOS
+            x_calc_total_ventas = self.lista_calculos[0]+self.lista_calculos[1]+self.lista_calculos[2]+self.lista_calculos[4]
+            val1 = Decimal(str(x_calc_total_ventas)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            self.sv_total_precio_venta.set(str(val1))
+
+            # ---------------------------------------------------------------------
+            # calculo el precio de venta con el recargo por venta con tarjeta
+            # ---------------------------------------------------------------------
+            # self.lista_calculos[7] = IMPORTE TOTAL DE LA VENTA MAS EL RECARGO DE TARJETA EN PESOS
+            val1 = Decimal(str(self.lista_calculos[7])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            self.sv_total_precio_venta_mas10.set(value=str(val1))
+
+        except ValueError as e:
+
+            self.status.set_status("❌ Except_error - Revise datos numericos", str(e))
+            self.entry_costo_historico.focus()
+            return
+
+        except Exception as e:
+            print(f"Error no controlado: {e}")
+            self.varFuncion_new.mostrar_error()
+            return
+
+    # -----------------------------------------------------------------
+    # FIN CALCULOS -*-
+    # -----------------------------------------------------------------
+
+
+
 
 
 """

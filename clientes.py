@@ -5,6 +5,7 @@ Ctrl + Alt + Shift + L → abre el cuadro de diálogo para elegir opciones avanz
 import tkinter as tk
 import tkinter.font as tkfont
 from datetime import date
+from decimal import InvalidOperation, Decimal
 from tkinter import ttk
 
 from PIL import Image, ImageTk
@@ -939,23 +940,49 @@ class ClaseClientes(tk.Frame):
     def get_clientes_dic(self, fecha_aux):
 
         return {
-            "Id":         self.clave,
-            "codigo":     self.sv_codigo.get(),
-            "apellido":   self.sv_apellido.get(),
-            "nombres":    self.sv_nombres.get(),
-            "direccion":  self.sv_direccion.get(),
-            "localidad":  self.sv_localidad.get(),
-            "provincia":  self.sv_provincia.get(),
-            "postal":     self.sv_postal.get(),
-            "telef_pers": self.sv_telef_pers.get(),
-            "telef_trab": self.sv_telef_trab.get(),
-            "mail":       self.sv_mail.get(),
+            "Id":          self.clave,
+            "codigo":      self.parse_int(self.sv_codigo.get()),
+            "apellido":    self.sv_apellido.get(),
+            "nombres":     self.sv_nombres.get(),
+            "direccion":   self.sv_direccion.get(),
+            "localidad":   self.sv_localidad.get(),
+            "provincia":   self.sv_provincia.get(),
+            "postal":      self.sv_postal.get(),
+            "telef_pers":  self.sv_telef_pers.get(),
+            "telef_trab":  self.sv_telef_trab.get(),
+            "mail":        self.sv_mail.get(),
             "fecha_ingreso": fecha_aux,
-            "sit_fis":    self.sv_sit_fis.get(),
-            "cuit":       self.sv_cuit.get(),
+            "sit_fis":     self.sv_sit_fis.get(),
+            "cuit":        self.sv_cuit.get(),
             "observaciones": self.sv_observaciones.get(),
-            "apenombre":  self.sv_apellido.get() + ' ' + self.sv_nombres.get()
+            "apenombre":   self.sv_apellido.get() + ' ' + self.sv_nombres.get()
         }
+
+    @staticmethod
+    def parse_int(valor, default=None):
+        texto = valor.strip()
+        if not texto:
+            return default
+        return int(texto)  # lanza ValueError si tiene letras
+    @staticmethod
+    def parse_decimal(valor, default=Decimal("0")):
+        texto = valor.strip().replace(",", ".")
+        if not texto:
+            return default
+        try:
+            return Decimal(texto)
+        except InvalidOperation:
+            raise ValueError(f"Número decimal inválido: {valor!r}")
+
+
+
+
+
+
+
+
+
+
 
 
 """

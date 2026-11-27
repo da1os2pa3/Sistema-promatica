@@ -86,7 +86,7 @@ class VentasPrincipal(tk.Frame):  # <--- Sin (tk.Tk) ni (tk.Tk, master=None)
         ancho = self.master.winfo_screenwidth()
         alto = self.master.winfo_screenheight()
         # Asigno fijo un ancho y un alto
-        ancho_ventana = 1030
+        ancho_ventana = 1050
         alto_ventana = 550
         # Coordenadas para centrar la ventana
         x = int((ancho - ancho_ventana) / 2)
@@ -161,8 +161,8 @@ class PestanaUno(tk.Frame):
 
         # VALOR DEL DOLAR HOY
         self.sv_valor_dolar_hoy       = tk.StringVar(self, value="0.00")
-        self.sv_tasa_recargo_precio   = tk.StringVar(self, value="0")
-        self.sv_tasa_percepcion_precio   = tk.StringVar(self, value="0")
+        self.sv_tasa_recargo_precio   = tk.StringVar(self, value="0.00")
+        self.sv_tasa_percepcion_precio   = tk.StringVar(self, value="0.00")
         self.traer_dolarhoy()  # trae dolar y tasa recargo precio con tarjeta y tasa de percepciones
 
         self.sv_buscostring = tk.StringVar(self, value="")
@@ -1194,8 +1194,8 @@ class PestanaDos(tk.Frame):
                 self.exito = self.cerrar_venta_alta_detalle()
 
             case "EDICION":
-                self.exito = self.cerrar_venta_edicion_detalle()
                 self.exito = self.cerrar_venta_edicion_resumen()
+                self.exito = self.cerrar_venta_edicion_detalle()
 
             case _:
                 return
@@ -1245,7 +1245,8 @@ class PestanaDos(tk.Frame):
             return 0
         else:
             self.principal.pestana_1.llena_grilla_ventas(id_ref)  # paso solo el foco, sin datos de busqueda
-            return 1
+
+        return 1
 
     # Guarda modificaciones en los datos encabezado (resu_ventas)
     def cerrar_venta_edicion_resumen(self):
@@ -1293,7 +1294,7 @@ class PestanaDos(tk.Frame):
             return 0
         else:
             self.principal.pestana_1.llena_grilla_ventas(id_ref)  # paso solo el foco, sin datos de busqueda
-            return 1
+        return 1
 
     # Insertar en tabla detalle de las ventas (deta_ventas) articulos de la venta
     def cerrar_venta_alta_detalle(self):
@@ -1325,11 +1326,11 @@ class PestanaDos(tk.Frame):
 
             try:
                 self.principal.varCotiz.insertar_detaventa(dic_detaventas)
-                return 1
             except Exception as e:
                 print(f"Error no controlado: {e}")
                 self.principal.varFuncion_new.mostrar_error()
                 return 0
+        return 1
 
     # Guardo modificaciones en el detalle de venta (se agrego, quito, modifico algun articulo)
     def cerrar_venta_edicion_detalle(self):
@@ -1363,14 +1364,13 @@ class PestanaDos(tk.Frame):
                     "dv_impor_percep": row[15]
                 }
 
-            try:
-                self.principal.varCotiz.insertar_detaventa(dic_detaventas)
-                return 1
-            except Exception as e:
-                print(f"Error no controlado: {e}")
-                self.principal.varFuncion_new.mostrar_error()
-                return 0
-
+                try:
+                    self.principal.varCotiz.insertar_detaventa(dic_detaventas)
+                except Exception as e:
+                    print(f"Error no controlado: {e}")
+                    self.principal.varFuncion_new.mostrar_error()
+                    return 0
+        return 1
 
     # --------------------------------------------------------------------
     # CRUD sobre aux_ventas cuando ingreso, edito o borro articulos que se venden
@@ -1731,11 +1731,11 @@ class PestanaDos(tk.Frame):
 
         # PRECIO VENTA FINAL UNIDAD LISTA + % recargo tarjeta
         self.lbl_precio_lista_unidad1 = tk.Label(self.frame_entrys_importes_articulos, text=f"Precio(c/"
-                                                 f"{self.principal.pestana_1.sv_tasa_recargo_precio.get()}% rec.)$:", font=fff,
-                                                 justify="left", fg="green")
+                                                 f"{self.principal.pestana_1.sv_tasa_recargo_precio.get()}% rec.)$:",
+                                                 font=fff, justify="left", fg="green")
         self.lbl_precio_lista_unidad1.grid(row=0, column=0, padx=2, pady=2, sticky=tk.W)
 
-        self.entry_precio_lista_unidad = tk.Entry(self.frame_entrys_importes_articulos, font=fff, width=12,
+        self.entry_precio_lista_unidad = tk.Entry(self.frame_entrys_importes_articulos, font=fff, width=10,
                                                   textvariable=self.sv_unidad_precio_venta_lista, justify="right")
         self.entry_precio_lista_unidad.grid(row=0, column=1, padx=2, pady=2, sticky='nsew')
         self.entry_precio_lista_unidad.config(validate="key", validatecommand=self.vcmd)
@@ -1754,7 +1754,7 @@ class PestanaDos(tk.Frame):
                                            font=fff)
         self.lbl_cantidad_venta.grid(row=0, column=4, padx=2, pady=2, sticky=tk.W)
         self.entry_cantidad_venta = tk.Entry(self.frame_entrys_importes_articulos, textvariable=self.sv_cantidad_venta,
-                                             width=4, justify="right", font=fff)
+                                             width=3, justify="right", font=fff)
         self.entry_cantidad_venta.grid(row=0, column=5, padx=2, pady=2, sticky=tk.W)
         self.entry_cantidad_venta.config(validate="key", validatecommand=self.vcmd)
         self.entry_cantidad_venta.bind('<Tab>', lambda e: self.calcular("cantidad"))
@@ -1769,7 +1769,7 @@ class PestanaDos(tk.Frame):
         self.lbl_cartel_total_artiulo_xcanti.grid(row=0, column=7, padx=2, pady=2, sticky='nsew')
 
         # COSTO UNIDAD BRUTO PESOS
-        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Costo bruto $:",
+        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Costo bruto un./$:",
                                                  justify="left", font=fff)
         self.lbl_cartel_total_artiulo.grid(row=0, column=8, padx=2, pady=2, sticky=tk.W)
         self.lbl_cartel_total_artiulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=10,
@@ -1777,7 +1777,7 @@ class PestanaDos(tk.Frame):
         self.lbl_cartel_total_artiulo_xcanti.grid(row=0, column=9, padx=2, pady=2, sticky='nsew')
 
         # GANANCIA UNIDAD PESOS
-        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Gan. $:",
+        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Gan. un./$:",
                                                  justify="left", font=fff)
         self.lbl_cartel_total_artiulo.grid(row=0, column=10, padx=2, pady=2, sticky=tk.W)
         self.lbl_cartel_total_artiulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=10,
