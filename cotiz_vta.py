@@ -87,7 +87,7 @@ class VentasPrincipal(tk.Frame):  # <--- Sin (tk.Tk) ni (tk.Tk, master=None)
         alto = self.master.winfo_screenheight()
         # Asigno fijo un ancho y un alto
         ancho_ventana = 1050
-        alto_ventana = 550
+        alto_ventana = 600
         # Coordenadas para centrar la ventana
         x = int((ancho - ancho_ventana) / 2)
         y = int((alto - alto_ventana) / 2)
@@ -160,10 +160,10 @@ class PestanaUno(tk.Frame):
         self.sv_detalle_pago          = tk.StringVar(value="")
 
         # VALOR DEL DOLAR HOY
-        self.sv_valor_dolar_hoy       = tk.StringVar(self, value="0.00")
-        self.sv_tasa_recargo_precio   = tk.StringVar(self, value="0.00")
+        self.sv_valor_dolar_hoy          = tk.StringVar(self, value="0.00")
+        self.sv_tasa_recargo_precio      = tk.StringVar(self, value="0.00")
         self.sv_tasa_percepcion_precio   = tk.StringVar(self, value="0.00")
-        self.traer_dolarhoy()  # trae dolar y tasa recargo precio con tarjeta y tasa de percepciones
+        self.traer_dolarhoy()  # Esta funcion carga los vAlores de las tres variables de arriba
 
         self.sv_buscostring = tk.StringVar(self, value="")
 
@@ -235,6 +235,8 @@ class PestanaUno(tk.Frame):
         self.entry_fecha_venta.configure(state=estado)
         self.entry_cuit_cliente.configure(state=estado)
         self.combo_sit_fiscal_cliente.configure(state=estado)
+        self.combo_formapago.configure(state=estado)
+        self.entry_deta_formapago.configure(state=estado)
 
     def limpiar_entrys_1(self):
 
@@ -462,7 +464,7 @@ class PestanaUno(tk.Frame):
 
         datos_detaventa = self.principal.varCotiz.traer_deta_venta(self.principal.sv_venta_numero.get())
 
-        # Creamos el diccionario para insertar los datos en deta_ventas (detalle de los articulos vendido)
+        # Creamos el diccionario para insertar los datos en deta_ventas (detalle de los articulos vendidos)
         for row in datos_detaventa:             # INSERTO ARTICULO EN AUXILIAR DE VENTA (aux_ventas)
 
             dic_detaventas = {
@@ -685,10 +687,9 @@ class PestanaUno(tk.Frame):
     def cuadro_entrys_cliente(self):
 
         fff = tkfont.Font(family="Arial", size=10, weight="bold")
-        #www = tkfont.Font(family="Arial", size=10, weight="bold")
 
-        for c in range(10):
-            self.frame_entrys_ventas.grid_columnconfigure(c, weight=1, minsize=75)
+        for c in range(12):
+            self.frame_entrys_ventas.grid_columnconfigure(c, weight=1, minsize=92)
 
         # NUMERO DE VENTA
         self.principal.sv_venta_numero.set(value=str(int(self.principal.varCotiz.traer_ultimo(1)) + 1))
@@ -719,14 +720,14 @@ class PestanaUno(tk.Frame):
         # DATOS NOMBRE CLIENTE
         self.lbl_texto_nombre_cliente = tk.Label(self.frame_entrys_ventas, text="Cliente: ", justify="left")
         self.lbl_texto_nombre_cliente.grid(row=0, column=5, padx=2, pady=2, sticky='nsew')
-        self.entry_nombre_cliente = tk.Entry(self.frame_entrys_ventas, textvariable=self.sv_nombre_cliente, width=40)
+        self.entry_nombre_cliente = tk.Entry(self.frame_entrys_ventas, textvariable=self.sv_nombre_cliente, width=50)
         self.entry_nombre_cliente.grid(row=0, column=6, padx=2, pady=2, sticky='nsew')
 
         # SITUACION FISCAL DEL CLIENTE
         self.lbl_sit_fiscal_cliente = tk.Label(self.frame_entrys_ventas, text="")
         self.lbl_sit_fiscal_cliente.grid(row=0, column=7, padx=2, pady=2, sticky='nsew')
         self.combo_sit_fiscal_cliente = ttk.Combobox(self.frame_entrys_ventas, textvariable=self.sv_sit_fiscal,
-                                                     justify="left", state='readonly', width=30)
+                                                     justify="left", state='readonly', width=50)
         # self.cargar_combo = self.varClientes.llenar_combo_rubro()
         self.combo_sit_fiscal_cliente["values"] = ["CF - Consumidor Final", "RI - Responsable Inscripto",
                                                    "RM - Responsable Monotributo", "EX - Exento",
@@ -737,8 +738,22 @@ class PestanaUno(tk.Frame):
         # CUIT CLIENTE
         self.lbl_texto_cuit_cliente = tk.Label(self.frame_entrys_ventas, text="CUIT:", justify="left")
         self.lbl_texto_cuit_cliente.grid(row=0, column=9, padx=2, pady=2, sticky=tk.W)
-        self.entry_cuit_cliente = tk.Entry(self.frame_entrys_ventas, textvariable=self.sv_cuit, justify="right", width=12)
+        self.entry_cuit_cliente = tk.Entry(self.frame_entrys_ventas, textvariable=self.sv_cuit, justify="right", width=20)
         self.entry_cuit_cliente.grid(row=0, column=10, padx=2, pady=2, sticky='nsew')
+
+        # forma de pago y detalle
+        self.lbl_combo_formapago = tk.Label(self.frame_entrys_ventas, text="Forma de Pago: ", justify="left")
+        self.lbl_combo_formapago.grid(row=1, column=0, columnspan=2, padx=2, pady=2, sticky=tk.W)
+        self.combo_formapago = ttk.Combobox(self.frame_entrys_ventas, textvariable=self.sv_combo_formas_pago, state='readonly', width=15)
+        self.combo_formapago['value'] = ["Efectivo", "Transferencia", "Cuenta Corriente", "Tarjeta Debito",
+                                         "Tarjeta Credito", "Cheque"]
+        self.combo_formapago.current(0)
+        self.combo_formapago.grid(row=1, column=2, columnspan=2, padx=4, pady=2, sticky=tk.W)
+
+        self.lbl_deta_formapago = tk.Label(self.frame_entrys_ventas, text="Detalle: ", justify="left")
+        self.lbl_deta_formapago.grid(row=1, column=4, padx=2, pady=2, sticky=tk.W)
+        self.entry_deta_formapago = tk.Entry(self.frame_entrys_ventas, textvariable=self.sv_detalle_pago, width=75)
+        self.entry_deta_formapago.grid(row=1, column=5, columnspan=6, padx=4, pady=2, sticky=tk.W)
 
         # reordenamiento de self.frame_botones_grid
         for widg in self.frame_entrys_ventas.winfo_children():
@@ -760,6 +775,7 @@ class PestanaUno(tk.Frame):
 
         for widg in self.frame_valor_dolarhoy.winfo_children():
             widg.grid_configure(padx=2, pady=2, sticky='nsew')
+
 
     # ---------------------------------------------------------------------
     # IMPRESION
@@ -852,13 +868,11 @@ class PestanaUno(tk.Frame):
 
 
 
+
+
 # =========================================================================================
 # PESTAÑA DOS
 # =========================================================================================
-
-
-
-
 
 class PestanaDos(tk.Frame):
 
@@ -894,8 +908,6 @@ class PestanaDos(tk.Frame):
         self.sv_unidad_costo_bruto_pesos = tk.StringVar(value="0.00")
         # Costo pesos NETO articulo unidad
         self.sv_unidad_neto_pesos = tk.StringVar(value="0.00")
-        # Costo pesos NETO articulo X cantidad
-        # self.sv_xcanti_neto_total = tk.StringVar(value="0.00")
 
         # Venta pesos final articulo unidad
         self.sv_unidad_precio_venta_contado = tk.StringVar(value="0.00")
@@ -968,6 +980,11 @@ class PestanaDos(tk.Frame):
         self.cuadro_entrys_importes_articulos()
         self.frame_entrys_importes_articulos.pack(side="top", fill="both", padx=5, pady=3)
 
+
+
+
+
+
         # Contenedor Totales y formas de pago
         self.frame_totales_venta = tk.LabelFrame(self.frame_principal, text="", border=0, foreground="black",
                                                  highlightbackground="black", highlightthickness=2)
@@ -1004,8 +1021,8 @@ class PestanaDos(tk.Frame):
         self.entry_detalle_movim.configure(state=estado)
         self.entry_cantidad_venta.configure(state=estado)
         self.entry_precio_lista_unidad.configure(state=estado)
-        self.combo_formapago.configure(state=estado)
-        self.entry_deta_formapago.configure(state=estado)
+        #self.combo_formapago.configure(state=estado)
+        #self.entry_deta_formapago.configure(state=estado)
         self.btn_bus_art.configure(state=estado)
         self.combo_tasa_iva.configure(state=estado)
 
@@ -1231,8 +1248,8 @@ class PestanaDos(tk.Frame):
             "rv_cliente": self.principal.pestana_1.sv_nombre_cliente.get(),
             "rv_sitfis": self.principal.pestana_1.sv_sit_fiscal.get(),
             "rv_cuit": self.principal.pestana_1.sv_cuit.get(),
-            "rv_tipo_pago": self.principal.pestana_1.sv_combo_formas_pago.get(),
-            "rv_detalle_pago": self.principal.pestana_1.sv_detalle_pago.get(),
+            #"rv_tipo_pago": self.principal.pestana_1.sv_combo_formas_pago.get(),
+            #"rv_detalle_pago": self.principal.pestana_1.sv_detalle_pago.get(),
             "rv_dolarhoy": self.sv_valor_dolar_hoy.get(),
             "rv_total": self.total_ventas
         }
@@ -1279,8 +1296,8 @@ class PestanaDos(tk.Frame):
             "rv_cliente": self.principal.pestana_1.sv_nombre_cliente.get(),
             "rv_sitfis": self.principal.pestana_1.sv_sit_fiscal.get(),
             "rv_cuit": self.principal.pestana_1.sv_cuit.get(),
-            "rv_tipo_pago": self.principal.pestana_1.sv_combo_formas_pago.get(),
-            "rv_detalle_pago": self.principal.pestana_1.sv_detalle_pago.get(),
+            #"rv_tipo_pago": self.principal.pestana_1.sv_combo_formas_pago.get(),
+            #"rv_detalle_pago": self.principal.pestana_1.sv_detalle_pago.get(),
             "rv_dolarhoy": self.sv_valor_dolar_hoy.get(),
             "rv_total": self.total_ventas
         }
@@ -1302,27 +1319,28 @@ class PestanaDos(tk.Frame):
         datos = self.principal.varCotiz.consultar_tablas("aux", "")
         if not datos:
             return 0
-        else:
-            for row in datos:
-                dic_detaventas = {
-    #               "Id": self.clave,
-                    "dv_numero": self.principal.sv_venta_numero.get(),
-                    "dv_codigo_art": row[1],
-                    "dv_desc_art": row[2],
-                    "dv_marca_art": row[3],
-                    "dv_cantidad": row[4],
-                    "dv_tot_uni_conta": row[5],
-                    "dv_tot_uni_lista": row[6],
-                    "dv_neto_venta": row[7],
-                    "dv_impor_iva21": row[8],
-                    "dv_impor_iva105": row[9],
-                    "dv_impor_ganancia": row[10],
-                    "dv_costo_dolar": row[11],
-                    "dv_costo_bruto": row[12],
-                    "dv_tasaiva": row[13],
-                    "dv_tasaperc": row[14],
-                    "dv_impor_percep": row[15]
-                }
+
+        for row in datos:
+
+            dic_detaventas = {
+#               "Id": self.clave,
+                "dv_numero": self.principal.sv_venta_numero.get(),
+                "dv_codigo_art": row[1],
+                "dv_desc_art": row[2],
+                "dv_marca_art": row[3],
+                "dv_cantidad": row[4],
+                "dv_tot_uni_conta": row[5],
+                "dv_tot_uni_lista": row[6],
+                "dv_neto_venta": row[7],
+                "dv_impor_iva21": row[8],
+                "dv_impor_iva105": row[9],
+                "dv_impor_ganancia": row[10],
+                "dv_costo_dolar": row[11],
+                "dv_costo_bruto": row[12],
+                "dv_tasaiva": row[13],
+                "dv_tasaperc": row[14],
+                "dv_impor_percep": row[15]
+            }
 
             try:
                 self.principal.varCotiz.insertar_detaventa(dic_detaventas)
@@ -1330,6 +1348,7 @@ class PestanaDos(tk.Frame):
                 print(f"Error no controlado: {e}")
                 self.principal.varFuncion_new.mostrar_error()
                 return 0
+
         return 1
 
     # Guardo modificaciones en el detalle de venta (se agrego, quito, modifico algun articulo)
@@ -1342,34 +1361,36 @@ class PestanaDos(tk.Frame):
         datos = self.principal.varCotiz.consultar_tablas("aux", "")
         if not datos:
             return 0
-        else:
-            for row in datos:
-                dic_detaventas = {
-                    # "Id": self.clave,
-                    "dv_numero": self.principal.sv_venta_numero.get(),
-                    "dv_codigo_art": row[1],
-                    "dv_desc_art": row[2],
-                    "dv_marca_art": row[3],
-                    "dv_cantidad": row[4],
-                    "dv_tot_uni_conta": row[5],
-                    "dv_tot_uni_lista": row[6],
-                    "dv_neto_venta": row[7],
-                    "dv_impor_iva21": row[8],
-                    "dv_impor_iva105": row[9],
-                    "dv_impor_ganancia": row[10],
-                    "dv_costo_dolar": row[11],
-                    "dv_costo_bruto": row[12],
-                    "dv_tasaiva": row[13],
-                    "dv_tasaperc": row[14],
-                    "dv_impor_percep": row[15]
-                }
 
-                try:
-                    self.principal.varCotiz.insertar_detaventa(dic_detaventas)
-                except Exception as e:
-                    print(f"Error no controlado: {e}")
-                    self.principal.varFuncion_new.mostrar_error()
-                    return 0
+        for row in datos:
+
+            dic_detaventas = {
+                # "Id": self.clave,
+                "dv_numero": self.principal.sv_venta_numero.get(),
+                "dv_codigo_art": row[1],
+                "dv_desc_art": row[2],
+                "dv_marca_art": row[3],
+                "dv_cantidad": row[4],
+                "dv_tot_uni_conta": row[5],
+                "dv_tot_uni_lista": row[6],
+                "dv_neto_venta": row[7],
+                "dv_impor_iva21": row[8],
+                "dv_impor_iva105": row[9],
+                "dv_impor_ganancia": row[10],
+                "dv_costo_dolar": row[11],
+                "dv_costo_bruto": row[12],
+                "dv_tasaiva": row[13],
+                "dv_tasaperc": row[14],
+                "dv_impor_percep": row[15]
+            }
+
+            try:
+                self.principal.varCotiz.insertar_detaventa(dic_detaventas)
+            except Exception as e:
+                print(f"Error no controlado: {e}")
+                self.principal.varFuncion_new.mostrar_error()
+                return 0
+
         return 1
 
     # --------------------------------------------------------------------
@@ -1671,51 +1692,91 @@ class PestanaDos(tk.Frame):
 
     def cuadro_entrys_articulos(self):
 
-        for c in range(8):
+        for c in range(12):
             self.frame_entrys_articulos.grid_columnconfigure(c, weight=1, minsize=80)
 
         # COTIZACION DEL DOLAR DEL DIA
         fff = tkfont.Font(family="Arial", size=10, weight="bold")
-        self.lbl_dolarhoy1 = tk.Label(self.frame_entrys_articulos, text="Dolar hoy:", justify="left", font=fff,
-                                      foreground="red")
+        self.lbl_dolarhoy1 = tk.Label(self.frame_entrys_articulos, text="Dolar hoy:", justify="left", font=fff, foreground="red")
         self.lbl_dolarhoy1.grid(row=0, column=0, padx=4, pady=2, sticky=tk.W)
-        self.lbl_dolarhoy2 = tk.Label(self.frame_entrys_articulos, textvariable=self.sv_valor_dolar_hoy, width=10,
-                                      justify="right", font=fff, foreground="red")
+        self.lbl_dolarhoy2 = tk.Label(self.frame_entrys_articulos, textvariable=self.sv_valor_dolar_hoy, width=10, justify="right", font=fff, foreground="red")
         self.lbl_dolarhoy2.grid(row=0, column=1, padx=4, pady=2, sticky='nsew')
 
         # Numero de venta
         fff = tkfont.Font(family="Arial", size=10, weight="bold")
-        self.lbl_ventanro = tk.Label(self.frame_entrys_articulos, text="Venta Nro.:", justify="left", font=fff,
-                                     foreground="black")
+        self.lbl_ventanro = tk.Label(self.frame_entrys_articulos, text="Venta Nro.:", justify="left", font=fff, foreground="black")
         self.lbl_ventanro.grid(row=0, column=2, padx=4, pady=2, sticky=tk.W)
-        self.lbl_ventanro_valor = tk.Label(self.frame_entrys_articulos, textvariable=self.principal.sv_venta_numero,
-                                           width=10, justify="right", font=fff, foreground="black")
+        self.lbl_ventanro_valor = tk.Label(self.frame_entrys_articulos, textvariable=self.principal.sv_venta_numero, width=10, justify="right", font=fff, foreground="black")
         self.lbl_ventanro_valor.grid(row=0, column=3, padx=4, pady=2, sticky='nsew')
 
         # BOTON DE  BUSQUEDA DE ARTICULO SI CORRESPONDE AL DETALLE
         self.photo_bus_art = Image.open('ver.png')
         self.photo_bus_art = self.photo_bus_art.resize((18, 18), Image.Resampling.LANCZOS)  # Redimension (Alto, Ancho)
         self.photo_bus_art = ImageTk.PhotoImage(self.photo_bus_art)
-        self.btn_bus_art = tk.Button(self.frame_entrys_articulos, text="", image=self.photo_bus_art,
-                                     command=self.fbusart, bg="grey", fg="white")
+        self.btn_bus_art = tk.Button(self.frame_entrys_articulos, text="", image=self.photo_bus_art, command=self.fbusart, bg="grey", fg="white")
         self.btn_bus_art.grid(row=0, column=4, padx=4, pady=2, sticky="nsew")
 
         # ENTRY ARTICULO
         self.lbl_detalle_movim = tk.Label(self.frame_entrys_articulos, text="Articulo: ", justify="left")
         self.lbl_detalle_movim.grid(row=0, column=5, padx=4, pady=2, sticky=tk.W)
-        self.entry_detalle_movim = tk.Entry(self.frame_entrys_articulos, textvariable=self.sv_it_descripcion_articulo,
-                                            width=90, justify="left")
-        self.entry_detalle_movim.grid(row=0, column=6, padx=4, pady=2, sticky=tk.E)
+        self.entry_detalle_movim = tk.Entry(self.frame_entrys_articulos, textvariable=self.sv_it_descripcion_articulo, width=20, justify="left")
+        self.entry_detalle_movim.grid(row=0, column=6, columnspan=6, padx=4, pady=2, sticky=tk.E)
 
         # COMBO TASA IVA
         self.lbl_combo_tasa_iva = tk.Label(self.frame_entrys_articulos, justify="left", foreground="black", text="IVA %")
-        self.lbl_combo_tasa_iva.grid(row=0, column=7, padx=4, pady=2, sticky=tk.W)
-        self.combo_tasa_iva = ttk.Combobox(self.frame_entrys_articulos, textvariable=self.sv_combo_tasa_iva,
-                                           state='readonly', width=8)
+        self.lbl_combo_tasa_iva.grid(row=1, column=0, padx=4, pady=2, sticky=tk.W)
+        self.combo_tasa_iva = ttk.Combobox(self.frame_entrys_articulos, textvariable=self.sv_combo_tasa_iva, state='readonly', width=8)
         self.combo_tasa_iva['value'] = ["21.00", "10.50"]
         self.combo_tasa_iva.current(0)
-        self.combo_tasa_iva.grid(row=0, column=8, padx=4, pady=2, sticky=tk.W)
-        #     self.combo_tasa_iva.bind('<Tab>', lambda e: self.calcular("totales_por_item"))
+        self.combo_tasa_iva.grid(row=1, column=1, padx=4, pady=2, sticky=tk.W)
+
+        # IMPORTE IVA
+        self.lbl_importe_iva = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_total_iva, justify="right")
+        self.lbl_importe_iva.grid(row=1, column=2, padx=2, pady=2, sticky='nsew')
+
+        # TASA PERCEPCIONES
+        self.lbl_tasa_percepciones = tk.Label(self.frame_entrys_articulos, text="Percepcion %:", font=fff, justify="left")
+        self.lbl_tasa_percepciones.grid(row=1, column=3, padx=2, pady=2, sticky=tk.W)
+        self.lbl_tasa_percepciones = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_tasa_percepcion_precio, justify="right")
+        self.lbl_tasa_percepciones.grid(row=1, column=4, padx=2, pady=2, sticky='nsew')
+
+        # IMPORTE PERCEPCIONES
+        self.lbl_importe_percepciones = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_total_iva, justify="right")
+        self.lbl_importe_percepciones.grid(row=1, column=5, padx=2, pady=2, sticky='nsew')
+
+        # TASA GANANCIA
+        self.lbl_tasa_ganancia = tk.Label(self.frame_entrys_articulos, text="Ganancia %:", font=fff, justify="left")
+        self.lbl_tasa_ganancia.grid(row=1, column=6, padx=2, pady=2, sticky=tk.W)
+        self.lbl_tasa_ganancia = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_tasa_ganancia, justify="right")
+        self.lbl_tasa_ganancia.grid(row=1, column=7, padx=2, pady=2, sticky='nsew')
+
+        # IMPORTE GANANCIA
+        self.lbl_importe_ganancia = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_total_ganancia, justify="right")
+        self.lbl_importe_ganancia.grid(row=1, column=8, padx=2, pady=2, sticky='nsew')
+
+        # COSTO NETO EN DOLARES
+        self.lbl_costo_neto_dolares = tk.Label(self.frame_entrys_articulos, text="Costo neto U$S:", font=fff, justify="left")
+        self.lbl_costo_neto_dolares.grid(row=2, column=0, padx=2, pady=2, sticky=tk.W)
+        self.lbl_costo_neto_dolares = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_costo_dolar, justify="right")
+        self.lbl_costo_neto_dolares.grid(row=2, column=1, padx=2, pady=2, sticky='nsew')
+
+        # COSTO NETO PESOS
+        self.lbl_costo_neto_pesos = tk.Label(self.frame_entrys_articulos, text="Costo neto $:", font=fff, justify="left")
+        self.lbl_costo_neto_pesos.grid(row=2, column=2, padx=2, pady=2, sticky=tk.W)
+        self.lbl_costo_neto_pesos = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_neto_pesos, justify="right")
+        self.lbl_costo_neto_pesos.grid(row=2, column=3, padx=2, pady=2, sticky='nsew')
+
+        # COSTO BRUTO PESOS
+        self.lbl_costo_bruto_pesos = tk.Label(self.frame_entrys_articulos, text="Costo bruto $:", font=fff, justify="left")
+        self.lbl_costo_bruto_pesos.grid(row=2, column=4, padx=2, pady=2, sticky=tk.W)
+        self.lbl_costo_bruto_pesos = tk.Label(self.frame_entrys_articulos, font=fff, width=15, textvariable=self.sv_unidad_costo_bruto_pesos, justify="right")
+        self.lbl_costo_bruto_pesos.grid(row=2, column=5, padx=2, pady=2, sticky='nsew')
+
+
+#seguir
+
+
+
 
         for widg in self.frame_entrys_articulos.winfo_children():
             widg.grid_configure(padx=2, pady=2, sticky='nsew')
@@ -1723,106 +1784,75 @@ class PestanaDos(tk.Frame):
     def cuadro_entrys_importes_articulos(self):
 
         for c in range(13):
-            self.frame_entrys_importes_articulos.grid_columnconfigure(c, weight=1, minsize=50)
+            self.frame_entrys_importes_articulos.grid_columnconfigure(c, weight=1, minsize=5)
 
         # Precios y cantidades del articulo
 
         fff = tkfont.Font(family="Arial", size=10, weight="bold")
 
         # PRECIO VENTA FINAL UNIDAD LISTA + % recargo tarjeta
-        self.lbl_precio_lista_unidad1 = tk.Label(self.frame_entrys_importes_articulos, text=f"Precio(c/"
-                                                 f"{self.principal.pestana_1.sv_tasa_recargo_precio.get()}% rec.)$:",
+        self.lbl_precio_lista_unidad1 = tk.Label(self.frame_entrys_importes_articulos, text=f"Precio de lista (c/"
+                                                 f"{self.principal.pestana_1.sv_tasa_recargo_precio.get()}% +)$: ",
                                                  font=fff, justify="left", fg="green")
         self.lbl_precio_lista_unidad1.grid(row=0, column=0, padx=2, pady=2, sticky=tk.W)
 
-        self.entry_precio_lista_unidad = tk.Entry(self.frame_entrys_importes_articulos, font=fff, width=10,
-                                                  textvariable=self.sv_unidad_precio_venta_lista, justify="right")
+        self.entry_precio_lista_unidad = tk.Entry(self.frame_entrys_importes_articulos, font=fff, width=15, textvariable=self.sv_unidad_precio_venta_lista, justify="right")
         self.entry_precio_lista_unidad.grid(row=0, column=1, padx=2, pady=2, sticky='nsew')
         self.entry_precio_lista_unidad.config(validate="key", validatecommand=self.vcmd)
         self.entry_precio_lista_unidad.bind('<Tab>', lambda e: self.calcular("precio_lista_unidad"))
 
         # PRECIO VENTA FINAL UNIDAD CONTADO
-        self.lbl_precio_contado_unidad1 = tk.Label(self.frame_entrys_importes_articulos, text="Contado $:", font=fff,
-                                                   justify="left")
+        self.lbl_precio_contado_unidad1 = tk.Label(self.frame_entrys_importes_articulos, text="Contado $:", font=fff, justify="left")
         self.lbl_precio_contado_unidad1.grid(row=0, column=2, padx=2, pady=2, sticky=tk.W)
-        self.entry_precio_contado_unidad = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=10,
-                                                    textvariable=self.sv_unidad_precio_venta_contado, justify="right")
+        self.entry_precio_contado_unidad = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=15, textvariable=self.sv_unidad_precio_venta_contado, justify="right")
         self.entry_precio_contado_unidad.grid(row=0, column=3, padx=2, pady=2, sticky='nsew')
 
         # CANTIDAD A COMPRAR DEL ARTICULO
-        self.lbl_cantidad_venta = tk.Label(self.frame_entrys_importes_articulos, justify="left", text="Cant.: ",
-                                           font=fff)
+        self.lbl_cantidad_venta = tk.Label(self.frame_entrys_importes_articulos, justify="left", text="Cantidad: ", font=fff)
         self.lbl_cantidad_venta.grid(row=0, column=4, padx=2, pady=2, sticky=tk.W)
-        self.entry_cantidad_venta = tk.Entry(self.frame_entrys_importes_articulos, textvariable=self.sv_cantidad_venta,
-                                             width=3, justify="right", font=fff)
+        self.entry_cantidad_venta = tk.Entry(self.frame_entrys_importes_articulos, textvariable=self.sv_cantidad_venta, width=4, justify="right", font=fff)
         self.entry_cantidad_venta.grid(row=0, column=5, padx=2, pady=2, sticky=tk.W)
         self.entry_cantidad_venta.config(validate="key", validatecommand=self.vcmd)
         self.entry_cantidad_venta.bind('<Tab>', lambda e: self.calcular("cantidad"))
 
         # CARTEL PRECIO TOTAL
-        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="TOTAL $:", justify="left",
-                                                 font=fff, fg="green")
-        self.lbl_cartel_total_artiulo.grid(row=0, column=6, padx=2, pady=2, sticky=tk.W)
-        self.lbl_cartel_total_artiulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff,
+        self.lbl_cartel_total_articulo = tk.Label(self.frame_entrys_importes_articulos, text="TOTAL $:", justify="left", font=fff, fg="green")
+        self.lbl_cartel_total_articulo.grid(row=0, column=6, padx=2, pady=2, sticky=tk.W)
+        self.lbl_cartel_total_articulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff,
                                                         textvariable=self.sv_xcanti_total_precio_venta_lista,
-                                                        width=10, fg="green", justify="right")
-        self.lbl_cartel_total_artiulo_xcanti.grid(row=0, column=7, padx=2, pady=2, sticky='nsew')
+                                                        width=15, fg="green", justify="right")
+        self.lbl_cartel_total_articulo_xcanti.grid(row=0, column=7, padx=2, pady=2, sticky='nsew')
 
-        # COSTO UNIDAD BRUTO PESOS
-        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Costo bruto un./$:",
-                                                 justify="left", font=fff)
-        self.lbl_cartel_total_artiulo.grid(row=0, column=8, padx=2, pady=2, sticky=tk.W)
-        self.lbl_cartel_total_artiulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=10,
-                                                        textvariable=self.sv_unidad_costo_bruto_pesos, justify="right")
-        self.lbl_cartel_total_artiulo_xcanti.grid(row=0, column=9, padx=2, pady=2, sticky='nsew')
+        # # COSTO UNIDAD BRUTO PESOS
+        # self.lbl_cartel_costo_articulo = tk.Label(self.frame_entrys_importes_articulos, text="Costo bruto unidad $:", justify="left", font=fff)
+        # self.lbl_cartel_costo_articulo.grid(row=1, column=0, padx=2, pady=2, sticky=tk.W)
+        # self.entry_unidad_costo_articulo = tk.Entry(self.frame_entrys_importes_articulos, font=fff, width=15, textvariable=self.sv_unidad_costo_bruto_pesos, justify="right")
+        # self.entry_unidad_costo_articulo.grid(row=1, column=1, padx=2, pady=2, sticky='nsew')
+        # self.entry_unidad_costo_articulo.bind('<Tab>', lambda e: self.calcular("costo_bruto_unidad"))
 
-        # GANANCIA UNIDAD PESOS
-        self.lbl_cartel_total_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Gan. un./$:",
-                                                 justify="left", font=fff)
-        self.lbl_cartel_total_artiulo.grid(row=0, column=10, padx=2, pady=2, sticky=tk.W)
-        self.lbl_cartel_total_artiulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=10,
-                                                        textvariable=self.sv_unidad_total_ganancia, justify="right")
-        self.lbl_cartel_total_artiulo_xcanti.grid(row=0, column=11, padx=2, pady=2, sticky='nsew')
+        # # GANANCIA UNIDAD PESOS
+        # self.lbl_cartel_ganancia_artiulo = tk.Label(self.frame_entrys_importes_articulos, text="Ganancia unidad $:", justify="left", font=fff)
+        # self.lbl_cartel_ganancia_artiulo.grid(row=1, column=2, padx=2, pady=2, sticky=tk.W)
+        # self.lbl_cartel_ganancia_artiulo_xcanti = tk.Label(self.frame_entrys_importes_articulos, font=fff, width=15, textvariable=self.sv_unidad_total_ganancia, justify="right")
+        # self.lbl_cartel_ganancia_artiulo_xcanti.grid(row=1, column=3, padx=2, pady=2, sticky='nsew')
 
-        # Ingresar articulo a gris de ventas
-        # img = Image.open("guardar.png").resize((18, 18))
-        # icono = ImageTk.PhotoImage(img)
-        self.btn_ingresar_itemventa = tk.Button(self.frame_entrys_importes_articulos, text="✓ OK ↑", width=10,
-                                                command=self.ingresar_nuevo_item_venta, bg='green', fg='white')
-        # self.btn_ingresar_itemventa.image = icono
-        # self.btn_ingresar_itemventa.config(image=icono)
-        self.btn_ingresar_itemventa.grid(row=0, column=12, padx=3, pady=2, sticky=tk.W)
+        self.btn_ingresar_itemventa = tk.Button(self.frame_entrys_importes_articulos, text="✓ OK ↑", width=10, command=self.ingresar_nuevo_item_venta, bg='green', fg='white')
+        self.btn_ingresar_itemventa.grid(row=0, column=8, padx=3, pady=2, sticky=tk.W)
 
         for widg in self.frame_entrys_importes_articulos.winfo_children():
             widg.grid_configure(padx=2, pady=2, sticky='nsew')
 
     def cuadro_totales_venta(self):
 
-        for c in range(5):
+        for c in range(3):
             self.frame_totales_venta.grid_columnconfigure(c, weight=1, minsize=90)
 
         fff = tkfont.Font(family="Arial", size=10, weight="bold")
-        self.lbl_acumulado_neto_venta1 = tk.Label(self.frame_totales_venta, text="Total Venta $: ", font=fff, fg="blue",
-                                                  justify="left")
+        self.lbl_acumulado_neto_venta1 = tk.Label(self.frame_totales_venta, text="Total Venta $: ", font=fff, fg="blue", justify="left")
         self.lbl_acumulado_neto_venta1.grid(row=0, column=0, padx=2, pady=2, sticky=tk.W)
-        self.lbl_acumulado_neto_venta2 = tk.Label(self.frame_totales_venta, textvariable=self.sv_global_final_venta,
-                                                  state='normal', font=fff, fg="blue", width=12, justify="right")
+        self.lbl_acumulado_neto_venta2 = tk.Label(self.frame_totales_venta, textvariable=self.sv_global_final_venta, state='normal', font=fff, fg="blue", width=12, justify="right")
         self.lbl_acumulado_neto_venta2.grid(row=0, column=1, padx=3, pady=2, sticky='nsew')
 
-        # forma de pago y detalle
-        self.lbl_combo_formapago = tk.Label(self.frame_totales_venta, text="Forma de Pago: ", justify="left")
-        self.lbl_combo_formapago.grid(row=0, column=2, padx=2, pady=2, sticky=tk.W)
-        self.combo_formapago = ttk.Combobox(self.frame_totales_venta, textvariable=self.principal.pestana_1.sv_combo_formas_pago,
-                                            state='readonly', width=15)
-        self.combo_formapago['value'] = ["Efectivo", "Transferencia", "Cuenta Corriente", "Tarjeta Debito",
-                                         "Tarjeta Credito", "Cheque"]
-        self.combo_formapago.current(0)
-        self.combo_formapago.grid(row=0, column=3, padx=4, pady=2, sticky=tk.W)
-
-        self.lbl_deta_formapago = tk.Label(self.frame_totales_venta, text="Detalle: ", justify="left")
-        self.lbl_deta_formapago.grid(row=0, column=4, padx=2, pady=2, sticky=tk.W)
-        self.entry_deta_formapago = tk.Entry(self.frame_totales_venta, textvariable=self.principal.pestana_1.sv_detalle_pago, width=75)
-        self.entry_deta_formapago.grid(row=0, column=5, padx=4, pady=2, sticky=tk.W)
 
         for widg in self.frame_totales_venta.winfo_children():
             widg.grid_configure(padx=5, pady=3, sticky='nsew')
@@ -1833,8 +1863,7 @@ class PestanaDos(tk.Frame):
             self.frame_botones_aux_ventas.grid_columnconfigure(c, weight=1, minsize=120)
 
         icono = self.principal.cargar_icono("guardar.png")
-        self.btn_cerrar_venta = tk.Button(self.frame_botones_aux_ventas, text=" Guardar venta", width=19,
-                                          command=self.fcerrar_venta, bg='green', fg='white', compound="left")
+        self.btn_cerrar_venta = tk.Button(self.frame_botones_aux_ventas, text=" Guardar venta", width=19, command=self.fcerrar_venta, bg='green', fg='white', compound="left")
         self.btn_cerrar_venta.image = icono
         self.btn_cerrar_venta.config(image=icono)
         self.btn_cerrar_venta.grid(row=0, column=0, padx=3, pady=2, sticky=tk.W)
@@ -1842,31 +1871,11 @@ class PestanaDos(tk.Frame):
         self.photo3 = Image.open('salida.png')
         self.photo3 = self.photo3.resize((30, 30), Image.Resampling.LANCZOS)  # Redimension (Alto, Ancho)
         self.photo3 = ImageTk.PhotoImage(self.photo3)
-        self.btnSalir = tk.Button(self.frame_botones_aux_ventas, text="Salir", image=self.photo3, width=85,
-                                  command=self.principal.fsalir, bg="yellow", fg="white")
+        self.btnSalir = tk.Button(self.frame_botones_aux_ventas, text="Salir", image=self.photo3, width=85, command=self.principal.fsalir, bg="yellow", fg="white")
         self.btnSalir.grid(row=0, column=3, padx=5, pady=2, sticky="nsew")
 
         for widg in self.frame_botones_aux_ventas.winfo_children():
             widg.grid_configure(padx=5, pady=3, sticky='nsew')
-
-
-    # -------------------------------------------------------------------------
-    # VALIDACION ENTRADA DE DATOS NUEMERICOS Y FECHAS
-    # -------------------------------------------------------------------------
-
-    def control_valores(self):
-
-        # Hago Control (control_forma) de que no ingresen mas de una vez el '-' o el '.' - Funcion en funciones.py
-        # Tambien todos los demas controles numericos que hacen falta
-
-        self.sv_unidad_precio_venta_contado.set(
-            value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_precio_venta_contado.get()))
-        self.sv_unidad_precio_venta_lista.set(
-            value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_precio_venta_lista.get()))
-        self.sv_unidad_costo_bruto_pesos.set(
-            value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_costo_bruto_pesos.get()))
-        self.sv_cantidad_venta.set(value=self.principal.varFuncion_new.corregir_valor(self.sv_cantidad_venta.get()))
-        self.sv_unidad_tasa_ganancia.set(value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_tasa_ganancia.get()))
 
 
     # -------------------------------------------------------------------------
@@ -1902,141 +1911,254 @@ class PestanaDos(tk.Frame):
             self.sv_it_codigo_articulo.set(value=item[1])       #CODIGO ARTICULO
             self.sv_it_descripcion_articulo.set(value=item[2])  #DESCRIPCION ATICULO
             self.sv_it_marca_articulo.set(value=item[3])        #MARCA ARTICULOS
-            self.sv_unidad_costo_dolar.set(value=item[6])       #COSTO POR UNIDAD EN DOLARES
-            self.sv_combo_tasa_iva.set(value=item[7])           #TASA IVA ARTICULO
-            self.sv_tasa_percepcion_precio.set(value=item[8])   #tasa percepcion
-            self.sv_unidad_tasa_ganancia.set(value=item[9])     # tasa ganancia
+            self.sv_unidad_costo_dolar.set(value=item[6])       #COSTO NETO POR UNIDAD EN DOLARES
+            self.sv_combo_tasa_iva.set(value=item[7])           #TASA % IVA ARTICULO
+            self.sv_tasa_percepcion_precio.set(value=item[8])   #TASA % PERCEPCION
+            self.sv_unidad_tasa_ganancia.set(value=item[9])     #tASA % GANANCIA
             # -------------------------------------------------------------
 
             try:
-                self.lista_calculos = self.principal.varFuncion_new.calcular_precio_articulos(
-                    self.sv_unidad_costo_dolar.get(),
-                    self.sv_valor_dolar_hoy.get(),
-                    self.combo_tasa_iva.get(),
-                    self.sv_tasa_percepcion_precio.get(),
-                    self.sv_unidad_tasa_ganancia.get(),
-                    self.sv_tasa_recargo_precio.get()
-                )
+
+                # self.funcion_calculos(neto_dolar, valor_dolar, tasa_iva, tasa_percep, tasa_ganancia, tasa_recargo):
+                self.lista_calculos = self.funcion_calculos(self.sv_unidad_costo_dolar.get(), self.sv_valor_dolar_hoy.get(),
+                                      self.sv_combo_tasa_iva.get(), self.sv_tasa_percepcion_precio.get(),
+                                      self.sv_unidad_tasa_ganancia.get(), self.sv_tasa_recargo_precio.get())
+                # return pesos_costo_neto, pesos_costo_bruto, pesos_venta_lista, pesos_venta_contado, pesos_iva, pesos_percep,
+                # pesos_ganancia
+
+                # Funcion que devuelve los calculos necesarios
+                # print(self.lista_calculos[0]) # retorno_costo_pesos_neto
+                # print(self.lista_calculos[1]) # retorno_costo_pesos_bruto
+                # print(self.lista_calculos[2]) # retorno_lista_pesos_venta
+                # print(self.lista_calculos[3]) # retorno_contado_pesos_venta
+                # print(self.lista_calculos[4]) # retorno_pesos_iva
+                # print(self.lista_calculos[5]) # retorno_pesos_percepcion
+                # print(self.lista_calculos[6]) # retorno_pesos_ganancia
+
             except ValueError as error:
                 self.principal.varFuncion_new.mostrar_error(str(error))
                 self.principal.status.set_status("❌ Revise los datos numéricos", "")
-                return
+                return None
 
-            self.lista_calculos.append(self.sv_valor_dolar_hoy.get())
-
-            # Funcion que devuelve los calculos necesarios
-            # print(self.lista_calculos[0]) # retorno_neto_pesos
-            # print(self.lista_calculos[1]) # retorno_importe_iva_pesos
-            # print(self.lista_calculos[2]) # retorno_importe_percepcion_pesos
-            # print(self.lista_calculos[3]) # retorno_bruto_pesos
-            # print(self.lista_calculos[4]) # retorno_ganancia_pesos
-            # print(self.lista_calculos[5]) # retorno_precio_venta_pesos
-            # print(self.lista_calculos[6]) # retorno_importe_recargo_pesos
-            # print(self.lista_calculos[7]) # retorno_precio_venta_pesos_con_recargo
-            # print(self.lista_calculos[8]) # agrego cotizacion del dolar hoy
 
             # -------------------------------------------------------------
-            # CACULOS - calculo neto_pesos : neto mas el iva : neta ma iva mas ganancia = precio de venta por unidad
+            # CACULOS 
+            # -------------------------------------------------------------
 
-            # costo neto pesos ------------------
-            # lista_claculos[8] = valor dolar hoy
-            # valor dolar hoy * costo unidad en dolares
-            costopesos_neto = (Decimal(self.lista_calculos[8]) * Decimal(item[6])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            # print("neto", str(costopesos_neto))  #88.951
+            # # costo neto pesos ---------------------
+            # # lista_calculos[0] = total costo neto en pesos
+            # costo_neto_pesos_ = self.lista_calculos[0]
+            # # --------------------------------------
+            #
+            # # costo bruto pesos --------------------
+            # # lista_calculos[1] = total costo bruto en pesos
+            # costo_bruto_pesos_ = self.lista_calculos[1]
+            # # controlo por el error de divide zero
+            # if costo_bruto_pesos_ <= 0:
+            #     costo_bruto_pesos_ = costo_neto_pesos_
+            # # ---------------------------------------
 
-            # costo bruto pesos --------------------
-            # lista_calculos[3] = precio bruto en pesos con impuestos
-            # costo_neto_masiva += es lo mismo que costo bruto (ojo tiene iva y percepcion)
-            costo_neto_masiva = Decimal(self.lista_calculos[3]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            # print("bruto", str(costo_neto_masiva))
-
-            # precio de venta contado ------------------------
-            # lista_calculos[5] = precio de venta en pesos sin recargo
-            costo_masiva_masganancia = Decimal(self.lista_calculos[5]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            # print("con ganancia sin recargo", str(costo_masiva_masganancia))
+            # precio de venta pesos contado ---------
+            # lista_calculos[3] = precio de venta contado en pesos sin recargo
+            precio_venta_contado_ = self.lista_calculos[3]
+            # ---------------------------------------
 
             # precio de venta lista (mas el % de recargo con tarjeta activo) ---------------------
-            # lista_calculos[7] = precio de venta en pesos ma recargo de tarjeta
-            precio_venta_lista = Decimal(self.lista_calculos[7]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            # print("venta listacon recargo", str(precio_venta_lista))
-
-            # Precio de venta x unidad de lista (tiene el recargo del 10%) -----------------------
+            # lista_calculos[2] = precio pesos venta lista - mas recargo de tarjeta
+            precio_venta_lista = self.lista_calculos[2]
+            # Precio de venta x unidad de lista (tiene el recargo del 10%)
             # Ya esta armado en la linea de arriba (precio_venta_lista)
             self.sv_unidad_precio_venta_lista.set(value=str(precio_venta_lista))
+            # ------------------------------------------------------------------------------------
 
-            # Precio de venta x unidad contado (sin el 10% de recargo) ---------------------------
-            # Ya esta armado en la linea de arriba (costo_masiva_masganancia)
-            self.sv_unidad_precio_venta_contado.set(value=str(costo_masiva_masganancia))
+            # Precio de venta x unidad CONTADO (sin el 10% de recargo) ---------------------------
+            # Ya esta armado en la linea de arriba (precio_venta_contado_)
+            self.sv_unidad_precio_venta_contado.set(value=str(precio_venta_contado_))
+            # ------------------------------------------------------------------------------------
 
-            # Precio venta de lista ya multiplicado por la cantidad (TOTAL FINAL DEL ARTICULO) ---------
+            # Precio venta de lista multiplicado por la cantidad (TOTAL FINAL DEL ARTICULO) -------------
             val0 = Decimal(self.sv_cantidad_venta.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            val1 = (precio_venta_lista * val0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            val1 = (Decimal(precio_venta_lista) * Decimal(val0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             self.sv_xcanti_total_precio_venta_lista.set(value=self.principal.varFuncion_new.formatear_cifra(val1))
+            # ------------------------------------------------------------------------------------------
 
-            # Costo x unidad del articulo en pesos y bruto(con iva) -------------------------------
-            # Ya esta armado en la linea de arriba (costo_neto_masiva)
-            self.sv_unidad_costo_bruto_pesos.set(value=str(costo_neto_masiva))
+            # # Costo x unidad del articulo en pesos y bruto(con iva) -------------------------------
+            # # Ya esta armado en la linea de arriba (costo_bruto_pesos_)
+            # self.sv_unidad_costo_bruto_pesos.set(value=str(costo_bruto_pesos_))
+            # # -------------------------------------------------------------------------------------
 
-            # % de ganancia x unidad para el articulo (% ganancia) --------------------------------
-            self.sv_unidad_tasa_ganancia.set(value=item[9])
+            # # % de ganancia x unidad para el articulo (% ganancia) --------------------------------
+            # self.sv_unidad_tasa_ganancia.set(value=self.sv_combo_tasa_iva.get())
+            # # -------------------------------------------------------------------------------------
 
-            # Importe que gano x unidad de articulo tomado desde el precio de lista ---------------
-            # Ya estan con decimal y redondeados en las lineas de arriba (precio_venta_lista - costo_neto_masiva)
-            self.sv_unidad_total_ganancia.set(value=str(precio_venta_lista - costo_neto_masiva))
+            # # Importe que gano x unidad de articulo -----------------------------------------------
+            # self.sv_unidad_total_ganancia.set(value=str(self.lista_calculos[6]))
+            # # -------------------------------------------------------------------------------------
 
-            # Precio de costo x unidad neto en pesos ----------------------------------------------
-            # Ya estan con decimal y redondeados en las lineas de arriba (costo_pesos_neto)
-            self.sv_unidad_neto_pesos.set(value=str(costopesos_neto))
+            # # Precio de costo x unidad neto en pesos ----------------------------------------------
+            # # Ya estan con decimal y redondeados en las lineas de arriba (costo_pesos_neto)
+            # self.sv_unidad_neto_pesos.set(value=str(costo_neto_pesos_))
+            # # -------------------------------------------------------------------------------------
 
-            # Guardo el importe de la percepcion --------------------------------------------------
-            val1 = Decimal(self.lista_calculos[2]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            self.sv_total_percepciones.set(value=str(val1))
+            # # Guardo el importe de la percepcion --------------------------------------------------
+            # # lista_calculos[5]
+            # self.sv_total_percepciones.set(value=str(self.lista_calculos[5]))
+            # # -------------------------------------------------------------------------------------
 
             # Foco -------------------------------------------------------------------------------
             self.entry_precio_lista_unidad.focus_set()
             self.entry_precio_lista_unidad.selection_range(0, tk.END)  # selecciona el texto
 
+        return None
+
+
+    # -------------------------------------------------------------------------
+    # VALIDACION ENTRADA DE DATOS NUEMERICOS Y FECHAS
+    # -------------------------------------------------------------------------
+
+
+    def control_valores(self):
+
+        def volver_al_campo(campo):
+            campo.focus_set()
+            campo.select_range(0, "end")
+            return None
+
+        # # Aca intercepto el costo en cero cuando es un articulo que ingreso yo a mano sin costo
+        # if float(self.sv_unidad_costo_bruto_pesos.get()) <= 0:
+        #     self.sv_unidad_costo_bruto_pesos.set(value="1")
+        #     messagebox.showwarning("Cuidado", "Costo bruto en cero o negativo - invalido", parent=self)
+        #     return None
+
+        # --------------------------------------------------------------------------------------------
+        # Hago Control de que no ingresen mas de una vez el '-' o el '.' - Funcion en funciones.py
+        # Tambien todos los demas controles numericos que hacen falta
+        # FUNCION CORREGIR_VALOR
+        # ---------------------------------------------------------------------------------------------
+        self.sv_unidad_precio_venta_contado.set(
+            value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_precio_venta_contado.get()))
+        self.sv_unidad_precio_venta_lista.set(
+            value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_precio_venta_lista.get()))
+        # self.sv_unidad_costo_bruto_pesos.set(
+        #     value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_costo_bruto_pesos.get()))
+        self.sv_cantidad_venta.set(value=self.principal.varFuncion_new.corregir_valor(self.sv_cantidad_venta.get()))
+        self.sv_unidad_tasa_ganancia.set(value=self.principal.varFuncion_new.corregir_valor(self.sv_unidad_tasa_ganancia.get()))
+        # ----------------------------------------------------------------------------------------------
+
+        unidad_precio_venta_contado = Decimal(self.sv_unidad_precio_venta_contado.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if unidad_precio_venta_contado < 0:
+            messagebox.showwarning("Cuidado", "Precio de venta contado negativo - invalido", parent=self)
+            self.sv_unidad_precio_venta_contado.set(value="0.00")
+            self.entry_precio_lista_unidad.after(10, volver_al_campo, self.entry_precio_lista_unidad)
+            return None
+
+        #unidad_precio_venta_lista = round(float(self.sv_unidad_precio_venta_lista.get()), 2)
+        unidad_precio_venta_lista = Decimal(self.sv_unidad_precio_venta_lista.get()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if unidad_precio_venta_lista <= 0:
+            messagebox.showwarning("Cuidado", "Precio de venta lista negativo - invalido", parent=self)
+            self.sv_unidad_precio_venta_lista.set(value="0.00")
+            self.entry_precio_lista_unidad.after(10, volver_al_campo, self.entry_precio_lista_unidad)
+            return None
+
+        # unidad_costo_bruto_pesos = round(float(self.sv_unidad_costo_bruto_pesos.get()), 2)
+        # if unidad_costo_bruto_pesos <= 0:
+        #     messagebox.showwarning("Cuidado", "Precio de costo bruto negativo - invalido", parent=self)
+        #     self.sv_unidad_costo_bruto_pesos.set(value="0.00")
+        #     self.entry_precio_lista_unidad.after(10, volver_al_campo, self.entry_precio_lista_unidad)
+        #     return None
+
+        cantidad_venta = round(float(self.sv_cantidad_venta.get()), 2)
+        if cantidad_venta <= 0:
+            messagebox.showwarning("Cuidado", "Cantidad vendida negativa - invalido", parent=self)
+            self.sv_cantidad_venta.set(value="0.00")
+            self.entry_cantidad_venta.after(10, volver_al_campo, self.entry_cantidad_venta)
+            return None
+
+        unidad_tasa_ganancia = round(float(self.sv_unidad_tasa_ganancia.get()), 2)
+
+        if unidad_tasa_ganancia < 0:
+            messagebox.showwarning("Cuidado", "Tasa ganancia negativa - invalido", parent=self)
+            self.sv_unidad_tasa_ganancia.set(value="0.00")
+            self.entry_precio_lista_unidad.after(10, volver_al_campo, self.entry_precio_lista_unidad)
+            return None
+
+        return None
+
+
     def calcular(self, que_campo):
+
+        # Primero evaluo si el costo es cero por si acaso se ingreso un articulo manual
+        # En ese caso asigno al costo el precio pesos_venta_lista (los igualo)
+        # if float(self.lista_calculos[1]) <= 0:
+        #     self.sv_unidad_costo_bruto_pesos.set(value=self.sv_unidad_precio_venta_lista.get())
+        #     messagebox.showwarning("Cuidado", "Recuerde asignar un costo al articulo", parent=self)
+
 
         # Esta funcion solo controla todos los Entrys numericos que no contengan el valor "" o mas de un "-" o un "."
         self.control_valores()
 
-        # LOS DECIMALES EN LAS PROXIMAS VARIABLES YA ESTAN CONTROLADOS Y CALCULADOS CUANDO CARGUE EL ARTICULO
-
-        #ii = 1
         try:
-        #if ii == 1:
+
             if que_campo == "cantidad":  # Cuando se modifica la cantidad de un articulo
+
+                print("estoy en cantidad")
 
                 # 1 - Precio de venta por unidad de lista(+10%) x cantidad comprada
                 val1 = (Decimal(self.sv_unidad_precio_venta_lista.get()) * Decimal(
                     self.sv_cantidad_venta.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 self.sv_xcanti_total_precio_venta_lista.set(value=str(val1))
 
+            if que_campo == "costo_bruto_unidad":
+                pass
+
+                # print("estoy en costo_bruto_unidad")
+                #
+                #
+                # if float(self.sv_unidad_costo_bruto_pesos.get()) == 0:
+                #     self.sv_unidad_costo_bruto_pesos.set(value="1")
+                #
+                #
+                #
+                #
+
+
+
+
+
             if que_campo == "precio_lista_unidad":  # Cuando Se modifica el precio de venta de lista(+10%) del articulo
+
+                print("estoy en precio_lista_unidad")
 
                 # 1 - Calculo nueva tasa de ganancia %
 
-                val1 = (Decimal(self.sv_unidad_precio_venta_lista.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                val2 = (Decimal(self.sv_unidad_costo_bruto_pesos.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                # nueva tasa de ganancia
-                val3 = (((Decimal(val1) / Decimal(val2)) - 1) * Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_unidad_tasa_ganancia.set(value=str(val3))
+                # val1 = (Decimal(self.sv_unidad_precio_venta_lista.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                # val2 = (Decimal(self.sv_unidad_costo_bruto_pesos.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                #
+                # # nueva tasa de ganancia
+                # val3 = (((Decimal(val1) / Decimal(val2)) - 1) * Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                # self.sv_unidad_tasa_ganancia.set(value=str(val3))
+                # print(val3)
 
-                # 2 - aplico esa nueva tasa sobre el costo bruto que tenia (eso no cambia) y obtengo el nuevo importe de ganancia
 
-                # nuevo importe de la ganancia
-                val1 = (Decimal(self.sv_unidad_costo_bruto_pesos.get()) * (Decimal(val3) / Decimal(100))).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_unidad_total_ganancia.set(value=str(val1))
+                # 2 - aplico nueva tasa sobre el costo bruto que tengo y obtengo el nuevo importe de ganancia
+
+                # val1 = (Decimal(self.sv_unidad_costo_bruto_pesos.get()) * (Decimal(val3) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                # self.sv_unidad_total_ganancia.set(value=str(val1))
+                # print(val1)
 
                 # 3 - Nuevo importe de venta por cantidad
 
-                val1 = (Decimal(self.sv_unidad_precio_venta_lista.get()) * Decimal(
-                    self.sv_cantidad_venta.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val1 = (Decimal(self.sv_unidad_precio_venta_lista.get()) * Decimal(self.sv_cantidad_venta.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 self.sv_xcanti_total_precio_venta_lista.set(value=str(val1))
 
+
+
+
+
+
             if que_campo == "totalventa":  # Sumariza todos los articulos que estan en auxiliar de ventas
+
+                print("estoy en total_venta")
 
                 datos = self.principal.varCotiz.consultar_tablas("aux")
 
@@ -2062,7 +2184,37 @@ class PestanaDos(tk.Frame):
             messagebox.showerror("Error", str(e), parent=self)
             return
 
+
+
+
+
+
+    @staticmethod
+    def funcion_calculos(neto_dolar, valor_dolar, tasa_iva, tasa_percep, tasa_ganancia, tasa_recargo):
+
+        pesos_costo_neto    = (Decimal(neto_dolar) * Decimal(valor_dolar)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pesos_iva           = (Decimal(pesos_costo_neto) * (Decimal(tasa_iva) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pesos_percep        = (Decimal(pesos_costo_neto) * (Decimal(tasa_percep) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pesos_costo_bruto   = (Decimal(pesos_costo_neto) + Decimal(pesos_iva) + Decimal(pesos_percep)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pesos_ganancia      = (Decimal(pesos_costo_bruto) * (Decimal(tasa_ganancia) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pesos_venta_contado = (Decimal(pesos_costo_bruto) + Decimal(pesos_ganancia)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        pesos_venta_lista   = (Decimal(pesos_venta_contado) * (1 + (Decimal(tasa_recargo) / Decimal(100)))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                      
+        return pesos_costo_neto, pesos_costo_bruto, pesos_venta_lista, pesos_venta_contado, pesos_iva, pesos_percep, pesos_ganancia
+
+
+
+
+
+
+
+
+
+
 # # Punto de entrada para ejecutar la aplicación
 # if __name__ == "__main__":
 #     app = VentasPrincipal()
 #     app.mainloop()
+
+
+

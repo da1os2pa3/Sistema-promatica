@@ -132,6 +132,21 @@ class ClasePresupuestos(tk.Frame):
         y = int((alto - alto_ventana) / 2)
         self.master.geometry(f"{ancho_ventana}x{alto_ventana}+{x}+{y}")
 
+    @staticmethod
+    def retorna_iva(importe, tasa):
+        return (Decimal(importe) * (Decimal(tasa) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    @staticmethod
+    def retorna_percepcion(importe, tasa):
+        return (Decimal(importe) * (Decimal(tasa) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    @staticmethod
+    def retorna_bruto(neto_unidad, imp_iva_unidad):
+        return (Decimal(neto_unidad) + (Decimal(imp_iva_unidad))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    @staticmethod
+    def retorna_ganancia_unidad(bruto_unidad, tasa_ganancia):
+        return (Decimal(bruto_unidad) * (Decimal(tasa_ganancia) /  Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    @staticmethod
+    def retorna_total_final_unidad(bruto_unidad, importe_ganancia_unidad):
+        return (Decimal(bruto_unidad) + Decimal(importe_ganancia_unidad)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 # =========================================================================================
@@ -481,24 +496,33 @@ class ClasePestanaUno(tk.Frame):
             self.principal.var_obj_funcionnew.mostrar_error()
             return
         # ---------------------------------------------------------------------
+        val8 = 0
 
         for row in datos_detapresup:
 
             # -----------------------------------------------------------------
-            # paso el costo de dolares a pesos tomando valor dolar asignado al presupuesto
-            dolar_a_pesos = (Decimal(row[8]) * Decimal(self.principal.sv_valor_dolar_presup.get())).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP)
+            # paso el costo neto en dolares a pesos tomando valor dolar asignado al presupuesto
+            dolar_a_pesos = (Decimal(row[8]) * Decimal(self.principal.sv_valor_dolar_presup.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            # -----------------------------------------------------------------
 
+            # -----------------------------------------------------------------
             # Calculo el importe del IVA a cargar
-            val1 = (Decimal(row[6]) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            iva_a_cargar = (Decimal(dolar_a_pesos) * Decimal(val1)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            iva_a_cargar = self.principal.retorna_iva(dolar_a_pesos, row[6])
+            # -----------------------------------------------------------------
 
+            # -----------------------------------------------------------------
+            # Calculo el importe de la PERCEPCION a cargar
+            percepcion_a_cargar = self.principal.retorna_percepcion(dolar_a_pesos, row[10])
+            # -----------------------------------------------------------------
+
+            # -----------------------------------------------------------------
             # Calculo el importe de la ganancia a cargar
-            val1 = (Decimal(self.principal.sv_tasa_ganancia.get()) / Decimal(100)).quantize(Decimal("0.01"),
-                                                                                            rounding=ROUND_HALF_UP)
-            ganancia_a_cargar = (Decimal(dolar_a_pesos + iva_a_cargar) * Decimal(val1)).quantize(Decimal("0.01"),
-                                                                                                 rounding=ROUND_HALF_UP)
+            val1 = (dolar_a_pesos + iva_a_cargar)
+            ganancia_a_cargar = self.principal.retorna_ganancia_unidad(val1, self.principal.sv_tasa_ganancia.get())
+            val8 += ganancia_a_cargar
+            # -----------------------------------------------------------------
 
+            # -----------------------------------------------------------------
             total_presupuesto = (dolar_a_pesos + iva_a_cargar + ganancia_a_cargar)
             # -----------------------------------------------------------------
 
@@ -512,10 +536,10 @@ class ClasePestanaUno(tk.Frame):
                 "ax_iva":            row[6],             # tasa iva del componente
                 "ax_cantidad":       row[7],             # cantidad del componente
                 "ax_neto_dolar":     row[8],             # costo neto componente en dolares
-                "ax_total_presup":   total_presupuesto,  # total del presupuesto real
+                "ax_total_presup":   total_presupuesto,  # total del presupuesto valor real
                 "ax_total_redondo":  row[9],             # total en pesos redondeo
-                "ax_total_ganancia": ganancia_a_cargar,  # total ganancia
-                "ax_total_costos":   dolar_a_pesos,      # total costos
+                "ax_total_ganancia": ganancia_a_cargar,  # total ganancia tomada sobre el total real no redondeado
+                "ax_total_costos":   dolar_a_pesos,      # total del costo en dolares pasado a pesos segun valor dolar del presup
                 "ax_tasa_percepcion": row[10]            # tasa percepcion
             }
             # -----------------------------------------------------------------
@@ -728,7 +752,7 @@ class ClasePestanaUno(tk.Frame):
                 "dp_cantidad":   row[6],                              # cantidad del componente
                 "dp_neto_dolar": row[7],                              # costo neto componente en dolares
                 "dp_redondo":    row[9],                              # total en pesos redondeo
-                "dp_tasa_percepcion": row[10]                         # tasa de percepciones
+                "dp_tasa_percepcion": row[12]                         # tasa de percepciones
             }
 
             # -----------------------------------------------------------------
@@ -1114,7 +1138,7 @@ class ClasePestanaUno(tk.Frame):
             self.frame_totales_generales.grid_columnconfigure(c, weight=1, minsize=30)
 
         # TOTAL COSTO BRUTO
-        self.lbl_total_costos = tk.Label(self.frame_totales_generales, text="Total Costos: ", justify="left", font=fff,
+        self.lbl_total_costos = tk.Label(self.frame_totales_generales, text="Total Costos bruto: ", justify="left", font=fff,
                                          foreground="#ff33f6")
         self.lbl_total_costos.grid(row=0, column=0, padx=8, pady=2, sticky="w")
         self.lbl_total_costos2 = tk.Label(self.frame_totales_generales, textvariable=self.principal.sv_total_costos,
@@ -1122,7 +1146,7 @@ class ClasePestanaUno(tk.Frame):
         self.lbl_total_costos2.grid(row=0, column=1, padx=8, pady=2, sticky="e")
 
         # TOTAL GANANCIA
-        self.lbl_total_ganancia = tk.Label(self.frame_totales_generales, text="Total ganancia: ", justify="left",
+        self.lbl_total_ganancia = tk.Label(self.frame_totales_generales, text="Total ganancia s/redondeo: ", justify="left",
                                            font=fff, foreground="#ff33f6")
         self.lbl_total_ganancia.grid(row=0, column=2, padx=8, pady=2, sticky="w")
         self.lbl_total_ganancia2 = tk.Label(self.frame_totales_generales, textvariable=self.principal.sv_total_ganancia,
@@ -1130,7 +1154,7 @@ class ClasePestanaUno(tk.Frame):
         self.lbl_total_ganancia2.grid(row=0, column=3, padx=8, pady=2, sticky="e")
 
         # TOTAL PRESUPUESTO GLOBAL
-        self.lbl_total_presupuesto = tk.Label(self.frame_totales_generales, text="Total presupuesto: ", justify="left",
+        self.lbl_total_presupuesto = tk.Label(self.frame_totales_generales, text="Total presupuesto real: ", justify="left",
                                               font=fff, foreground="#ff33f6")
         self.lbl_total_presupuesto.grid(row=0, column=4, padx=8, pady=2, sticky="w")
         self.lbl_total_presupuesto2 = tk.Label(self.frame_totales_generales, textvariable=self.principal.sv_total_presup,
@@ -1481,41 +1505,16 @@ class ClasePestanaUno(tk.Frame):
 
             # -----------------------------------------------------------------------------------------------
             try:
-                self.lista_calculos = self.principal.var_obj_funcionnew.calcular_precio_articulos(
-                    row[8],   #self.sv_neto_dolar.get(),
-                    self.principal.sv_valor_dolar_oficial_hoy.get(),
-                    row[6],   #self.combo_tasa_iva.get(),
-                    row[10],  #self.sv_tasa_percepcion.get(),
-                    self.principal.sv_tasa_ganancia.get(),
-                    "0"       #self.sv_recargo_tarjeta.get()
-            )
+                pass
+
+
+
             except ValueError as error:
                 self.principal.varFuncion_new.mostrar_error(str(error))
                 self.principal.status.set_status("❌ Revise los datos numéricos", "")
                 return
 
-            # print(self.lista_calculos)
-            # print(self.lista_calculos[0]) # retorno_neto_pesos
-            # print(self.lista_calculos[1]) # retorno_importe_iva_pesos
-            # print(self.lista_calculos[2]) # retorno_importe_percepcion_pesos
-            # print(self.lista_calculos[3]) # retorno_bruto_pesos
-            # print(self.lista_calculos[4]) # retorno_ganancia_pesos
-            # print(self.lista_calculos[5]) # retorno_precio_venta_pesos
-            # print(self.lista_calculos[6]) # retorno_importe_recargo_pesos
-            # print(self.lista_calculos[7]) # retorno_precio_venta_pesos_con_recargo
-            # print(self.lista_calculos[8]) # agrego cotizacion del dolar hoy
-
-            self.lista_calculos.append(self.principal.sv_valor_dolar_oficial_hoy.get())
-            # -----------------------------------------------------------------------------------------------
-
             # calculos ----------------------------------------------------------
-
-            # -------------------------------------------------------------------
-            # row[6] = tasa del iva
-            # row[7] = cantidad
-            # row[8] = precio neto en dolares
-            # row[9] = precio neto en dolares redondeado
-            # -------------------------------------------------------------------
 
             # Se obtiene el precio bruto en dolares ya multiplicado por la cantidad
             val1 = (1 + (Decimal(row[6]) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -1686,34 +1685,16 @@ class ClasePestanaUno(tk.Frame):
 
             # -----------------------------------------------------------------------------------------------
             try:
-                self.lista_calculos = self.principal.var_obj_funcionnew.calcular_precio_articulos(
-                    row[8],   #self.sv_neto_dolar.get(),
-                    self.principal.sv_valor_dolar_oficial_hoy.get(),
-                    row[6],   #self.combo_tasa_iva.get(),
-                    row[10],  #self.sv_tasa_percepcion.get(),
-                    self.principal.sv_tasa_ganancia.get(),
-                    "0"       #self.sv_recargo_tarjeta.get()
-            )
+
+
+                pass
+
+
+
             except ValueError as error:
                 self.principal.varFuncion_new.mostrar_error(str(error))
                 self.principal.status.set_status("❌ Revise los datos numéricos", "")
                 return
-
-
-            # print(self.lista_calculos)
-            # print(self.lista_calculos[0]) # retorno_neto_pesos
-            # print(self.lista_calculos[1]) # retorno_importe_iva_pesos
-            # print(self.lista_calculos[2]) # retorno_importe_percepcion_pesos
-            # print(self.lista_calculos[3]) # retorno_bruto_pesos
-            # print(self.lista_calculos[4]) # retorno_ganancia_pesos
-            # print(self.lista_calculos[5]) # retorno_precio_venta_pesos
-            # print(self.lista_calculos[6]) # retorno_importe_recargo_pesos
-            # print(self.lista_calculos[7]) # retorno_precio_venta_pesos_con_recargo
-            # print(self.lista_calculos[8]) # agrego cotizacion del dolar hoy
-
-            self.lista_calculos.append(self.principal.sv_valor_dolar_oficial_hoy.get())
-            # -----------------------------------------------------------------------------------------------
-
 
             # calculos ----------------------------------------------------------
 
@@ -1829,7 +1810,8 @@ class ClasePestanaDos(tk.Frame):
         self.sv_buscostring       = tk.StringVar(value="")
         self.sv_componente        = tk.StringVar(value="")
         self.sv_combo_tasa_iva    = tk.StringVar(value="")
-        self.sv_tasa_percepcion   = tk.StringVar(value="0.00")
+        self.sv_combo_tasa_percep    = tk.StringVar(value="")
+        #self.sv_tasa_percepcion   = tk.StringVar(value="0.00")
         self.sv_cantidad_vendida  = tk.StringVar(value="0.00")
         self.sv_neto_dolar        = tk.StringVar(value="0.00")
         self.sv_proveedor         = tk.StringVar(value="")
@@ -1846,8 +1828,6 @@ class ClasePestanaDos(tk.Frame):
         self.sv_importe_ganancia_xcanti  = tk.StringVar(value="0.00")
         self.sv_precio_final_unidad      = tk.StringVar(value="0.00")
         self.sv_precio_final_xcanti      = tk.StringVar(value="0.00")
-
-        #self.sv_combo_tasa_iva = tk.StringVar()
         # ----------------------------------------------------------------------
 
         # Ejecutamos tu secuencia de inicialización adaptada a la Pestaña 2
@@ -1965,7 +1945,7 @@ class ClasePestanaDos(tk.Frame):
         self.grid_componentes.heading("col9",  text="Tot.Redondeo",    anchor="center")
         self.grid_componentes.heading("col10", text="Tot.Ganancia",    anchor="center")
         self.grid_componentes.heading("col11", text="Tot.Costo",       anchor="center")
-        self.grid_componentes.heading("col12", text="Tasa percepciones", anchor="center")
+        self.grid_componentes.heading("col12", text="Tasa percepcion", anchor="center")
 
         # SCROLLBAR del Treeview
         scroll_x = tk.Scrollbar(self.frame_grid_componentes, orient="horizontal")
@@ -2110,12 +2090,14 @@ class ClasePestanaDos(tk.Frame):
 
         # En la lista valores cargo toda la liena del GRID completa
         valores = self.grid_componentes.item(self.selected, 'values')
+        #print(valores)
 
         self.sv_proveedor.set(value=valores[1])
         self.sv_codigo_componente.set(value=valores[2])
         self.sv_componente.set(value=valores[3])
         self.sv_combo_tasa_iva.set(value=valores[4])
-        self.sv_tasa_percepcion.set(value=valores[11])
+        self.sv_combo_tasa_percep.set(value=valores[11])
+        #self.sv_tasa_percepcion.set(value=valores[11])
         self.sv_cantidad_vendida.set(value=valores[5])
         self.sv_neto_dolar.set(value=valores[6])
         self.principal.sv_total_item_redondo.set(value=valores[8])
@@ -2242,7 +2224,8 @@ class ClasePestanaDos(tk.Frame):
             "ax_total_redondo":   self.principal.sv_total_item_redondo.get(),  # total en pesos redondeo
             "ax_total_ganancia":  self.sv_importe_ganancia_xcanti.get(),       # total ganancia
             "ax_total_costos":    self.sv_costo_bruto_pesos_xcanti.get(),      # total costos
-            "ax_tasa_percepcion": self.sv_tasa_percepcion.get()                # tasa percepciones
+            #"ax_tasa_percepcion": self.sv_tasa_percepcion.get()                # tasa percepciones
+            "ax_tasa_percepcion": self.sv_combo_tasa_percep.get()  # tasa percepciones
         }
         # -----------------------------------------------------------------
 
@@ -2286,6 +2269,7 @@ class ClasePestanaDos(tk.Frame):
 
         self.entry_componente.configure(state=estado)
         self.combo_tasa_iva.configure(state=estado)
+        self.combo_tasa_percep.configure(state=estado)
         # self.tasa_percepcion.configure(state=estado)
         self.entry_cantidad.configure(state=estado)
         self.entry_neto_dolar.configure(state=estado)
@@ -2426,9 +2410,24 @@ class ClasePestanaDos(tk.Frame):
         self.lbl_combo_tasa_iva.grid(row=0, column=3, padx=2, pady=2, sticky="w")
         self.combo_tasa_iva = ttk.Combobox(self.frame_componentes, textvariable=self.sv_combo_tasa_iva, state='readonly', width=6)
         self.combo_tasa_iva['value'] = ["21.00", "10.50"]
-        self.combo_tasa_iva.current(0)
+        self.combo_tasa_iva.current(1)
         self.combo_tasa_iva.grid(row=0, column=4, padx=2, pady=2, sticky="w")
         self.combo_tasa_iva.bind('<Tab>', lambda e: self.calcular("completo"))
+
+        # COMBO TASA PERCEP
+        self.lbl_combo_tasa_percep = tk.Label(self.frame_componentes, justify="left", foreground="black", bg="#81EBCD", text="Perc.%")
+        self.lbl_combo_tasa_percep.grid(row=0, column=5, padx=2, pady=2, sticky="w")
+        self.combo_tasa_percep = ttk.Combobox(self.frame_componentes, textvariable=self.sv_combo_tasa_percep, state='readonly', width=6)
+        self.combo_tasa_percep['value'] = ["0", "0.50", "1", "1.50", "2", "2.50", "3", "3.50", "4", "4.50", "5"]
+        self.combo_tasa_percep.current(0)
+        self.combo_tasa_percep.grid(row=0, column=6, padx=2, pady=2, sticky="w")
+        #self.combo_tasa_percep.bind('<Tab>', lambda e: self.calcular("completo"))
+
+
+
+        # seguir
+
+
 
         # ENTRY CANTIDAD
         self.lbl_cantidad = tk.Label(self.frame_componentes, text="Cant.: ", bg="#81EBCD", justify="left")
@@ -2471,7 +2470,7 @@ class ClasePestanaDos(tk.Frame):
             self.frame_precios_articulo.grid_columnconfigure(c, weight=1, minsize=30)
 
         # COSTO PESOS CON IVA
-        self.lbl_costo_pesos_bruto_unidad = tk.Label(self.frame_precios_articulo, text="Costo Unidad: ", bg="#81EBCD",
+        self.lbl_costo_pesos_bruto_unidad = tk.Label(self.frame_precios_articulo, text="Costo bruto Unidad: ", bg="#81EBCD",
                                                      justify="left")
         self.lbl_costo_pesos_bruto_unidad.grid(row=2, column=0, padx=1, pady=2, sticky="w")
         self.lbl_costo_pesos_bruto_unidad2 = tk.Label(self.frame_precios_articulo,
@@ -2480,7 +2479,7 @@ class ClasePestanaDos(tk.Frame):
         self.lbl_costo_pesos_bruto_unidad2.grid(row=2, column=1, padx=1, pady=2, sticky="e")
 
         # COSTO PESOS CON IVA * CANTIDAD
-        self.lbl_costo_bruto_pesos_xcanti = tk.Label(self.frame_precios_articulo, text="Costo total: ", bg="#81EBCD",
+        self.lbl_costo_bruto_pesos_xcanti = tk.Label(self.frame_precios_articulo, text="Costo bruto total: ", bg="#81EBCD",
                                                      justify="left")
         self.lbl_costo_bruto_pesos_xcanti.grid(row=2, column=2, padx=1, pady=2, sticky="w")
         self.lbl_costo_bruto_pesos_xcanti2 = tk.Label(self.frame_precios_articulo,
@@ -2550,7 +2549,8 @@ class ClasePestanaDos(tk.Frame):
 
             self.sv_componente.set(value=item[2]) # d<escripcion del articulo
             self.sv_combo_tasa_iva.set(value=item[7])
-            self.sv_tasa_percepcion.set(value=item[8])
+            self.sv_combo_tasa_percep.set(value=item[8])
+            #self.sv_tasa_percepcion.set(value=item[8])
             self.sv_neto_dolar.set(value=item[6])
 
         self.entry_componente.focus()
@@ -2565,7 +2565,8 @@ class ClasePestanaDos(tk.Frame):
         """ Vacio los entrys relacionados con la carga del componente y totales """
 
         self.sv_componente.set(value="")
-        self.combo_tasa_iva.current(0)
+        self.combo_tasa_iva.current(1)
+        self.combo_tasa_percep.current(0)
         self.sv_cantidad_vendida.set(value="0")
         self.sv_neto_dolar.set(value="0.00")
         self.sv_proveedor.set(value="")
@@ -2642,6 +2643,7 @@ class ClasePestanaDos(tk.Frame):
         self.principal.var_obj_funcionnew.corregir_al_salir(self.entry_neto_dolar)
         self.principal.var_obj_funcionnew.corregir_al_salir(self.entry_cantidad)
         self.principal.var_obj_funcionnew.corregir_al_salir(self.combo_tasa_iva)
+        self.principal.var_obj_funcionnew.corregir_al_salir(self.combo_tasa_percep)
         self.principal.var_obj_funcionnew.corregir_al_salir(self.principal.pestana_1.entry_tasa_ganancia)
         # variables no entry.. calculadas
         self.principal.var_obj_funcionnew.corregir_valor(self.principal.sv_valor_dolar_presup.get())
@@ -2651,31 +2653,9 @@ class ClasePestanaDos(tk.Frame):
         self.sv_recargo_tarjeta = tk.StringVar(value="0")
 
         #try:
-        self.lista_calculos = self.principal.var_obj_funcionnew.calcular_precio_articulos(
-            self.sv_neto_dolar.get(),
-            self.principal.sv_valor_dolar_oficial_hoy.get(),
-            self.combo_tasa_iva.get(),
-            self.sv_tasa_percepcion.get(),
-            self.principal.sv_tasa_ganancia.get(),
-            self.sv_recargo_tarjeta.get()
-        )
+
         # except ValueError as error:
-        #     self.principal.varFuncion_new.mostrar_error(str(error))
-        #     self.principal.status.set_status("❌ Revise los datos numéricos", "")
-        #     return
 
-        self.lista_calculos.append(self.principal.sv_valor_dolar_oficial_hoy.get())
-
-        # print(self.lista_calculos)
-        # print(self.lista_calculos[0]) # retorno_neto_pesos
-        # print(self.lista_calculos[1]) # retorno_importe_iva_pesos
-        # print(self.lista_calculos[2]) # retorno_importe_percepcion_pesos
-        # print(self.lista_calculos[3]) # retorno_bruto_pesos
-        # print(self.lista_calculos[4]) # retorno_ganancia_pesos
-        # print(self.lista_calculos[5]) # retorno_precio_venta_pesos
-        # print(self.lista_calculos[6]) # retorno_importe_recargo_pesos
-        # print(self.lista_calculos[7]) # retorno_precio_venta_pesos_con_recargo
-        # print(self.lista_calculos[8]) # agrego cotizacion del dolar hoy
 
         ii = 1
         #try:
@@ -2686,89 +2666,75 @@ class ClasePestanaDos(tk.Frame):
                 # -------------------------------------------------------------
                 # 1 - Costo neto unidad pesos y cantidad
 
-                val1 = (Decimal(self.sv_neto_dolar.get()) * Decimal(
-                    self.principal.sv_valor_dolar_presup.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                val1 = (Decimal(self.sv_neto_dolar.get()) * Decimal(self.principal.sv_valor_dolar_presup.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 self.sv_costo_neto_pesos_unidad.set(value=str(val1))
-                # self.sv_costo_neto_pesos_unidad.set(value=str(round(float(self.sv_neto_dolar.get()) *
-                #                                                     float(self.principal.sv_valor_dolar_presup.get()), 2)))
+                #print("costo pesos " + str(val1)) # CORRECTO
 
-                val1 = ((Decimal(self.sv_neto_dolar.get()) * Decimal(
-                    self.principal.sv_valor_dolar_presup.get())) * Decimal(self.sv_cantidad_vendida.get())).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_costo_neto_pesos_xcanti.set(value=str(val1))
-                # self.sv_costo_neto_pesos_xcanti.set(value=str(round(float(self.sv_neto_dolar.get()) *
-                #                                                     float(self.principal.sv_valor_dolar_presup.get()) *
-                #                                                     float(self.sv_cantidad_vendida.get()), 2)))
+                val2 = (val1 * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_costo_neto_pesos_xcanti.set(value=str(val2))
+                #print("costo pesos * cantidad " + str(val2)) # CORRECTO
                 # -------------------------------------------------------------
 
                 # -------------------------------------------------------------
-                # 2 - Importe IVA unidad y por cantidad
+                # 2 - Importe IVA unidad y por cantidad - FUNCION NUEVA RETORNO_IVA
 
-                importe_iva = self.lista_calculos[1]
-                importe_ivaxcanti = (Decimal(importe_iva) * Decimal(self.sv_cantidad_vendida.get())).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                # importe_iva = (((float(self.sv_neto_dolar.get()) * float(self.principal.sv_valor_dolar_presup.get())) *
-                #               float(self.sv_combo_tasa_iva.get())) / 100)
-                # importe_ivaxcanti = ((((float(self.sv_neto_dolar.get()) *
-                #                         float(self.principal.sv_valor_dolar_presup.get())) *
-                #                         float(self.sv_combo_tasa_iva.get())) / 100) *
-                #                         float(self.sv_cantidad_vendida.get()))
+                importe_iva = self.principal.retorna_iva(self.sv_costo_neto_pesos_unidad.get(), self.sv_combo_tasa_iva.get())
+                #print("importe iva unidad " + str(importe_iva)) # CORRECTO
+
+                importe_percepcion = self.principal.retorna_percepcion(self.sv_costo_neto_pesos_unidad.get(), self.sv_combo_tasa_percep.get())
+                #print("importe percepcion unidad " + str(importe_percepcion)) #
+
+                importe_ivaxcanti = (Decimal(importe_iva) * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                #print("importe iva X CANTIDAD " + str(importe_ivaxcanti)) # CORRECTO
+
                 self.sv_importe_iva_unidad.set(value=str(importe_iva))
                 self.sv_importe_iva_xcanti.set(value=str(importe_ivaxcanti))
                 # -------------------------------------------------------------
 
                 # -------------------------------------------------------------
-                # 3 - Costo BRUTO pesos unidad y cantidad - lista_calculos[3]
+                # 3 - Costo BRUTO pesos unidad y cantidad - FUNCION NUEVA RETORNO_BRUTO
 
                 # Costo en Pesos mas IVA * unidad
-                self.sv_costo_bruto_pesos_unidad.set(value=str(self.lista_calculos[3]))
-                # Costo en Pesos mas IVA * unidad * la cantidad vendida
-                val1 = (Decimal(self.lista_calculos[3]) * Decimal(self.sv_cantidad_vendida.get())).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_costo_bruto_pesos_xcanti.set(value=str(val1))
-                # self.sv_costo_bruto_pesos_unidad.set(value= str(round(float(self.sv_costo_neto_pesos_unidad.get()) +
-                #                                             float(self.sv_importe_iva_unidad.get()), 2)))
-                # # Costo en Pesos  ms IVA * unidad * la cantidad vendida
-                # self.sv_costo_bruto_pesos_xcanti.set(value= str(round((float(self.sv_costo_neto_pesos_unidad.get()) +
-                #                                             float(self.sv_importe_iva_unidad.get())) *
-                #                                             float(self.sv_cantidad_vendida.get()), 2)))
+                val1 = self.principal.retorna_bruto(self.sv_costo_neto_pesos_unidad.get(), self.sv_importe_iva_unidad.get())
+                self.sv_costo_bruto_pesos_unidad.set(value=str(val1))
+                #print("importe bruto unidad " + str(val1)) #
+
+                # Costo bruto en Pesos unidad * la cantidad vendida
+                val2 = (val1 * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                self.sv_costo_bruto_pesos_xcanti.set(value=str(val2))
+                #print("importe bruto * cantidad " + str(val2)) # CORRECTO
                 # -------------------------------------------------------------
 
                 # -------------------------------------------------------------
-                # 4 - Importe ganancia por unidad y por cantidad
+                # 4 - Importe ganancia por unidad y por cantidad - FUNCION RETORNA_GANANCIA
 
-                # self.lista_calculos[4] = importe ganancia unidad
-                # ganancia_unidad = round(((float(self.sv_costo_bruto_pesos_unidad.get()) *
-                #                           float(self.principal.sv_tasa_ganancia.get())) / 100), 2)
-                ganancia_xcanti = (Decimal(self.lista_calculos[4]) * Decimal(self.sv_cantidad_vendida.get())).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                # ganancia_xcanti = round((((float(self.sv_costo_bruto_pesos_unidad.get()) *
-                #                            float(self.principal.sv_tasa_ganancia.get())) / 100) *
-                #                            float(self.sv_cantidad_vendida.get())), 2)
-                self.sv_importe_ganancia_unidad.set(value=str(self.lista_calculos[4]))
-                self.sv_importe_ganancia_xcanti.set(value=str(ganancia_xcanti))
+                val1 = self.principal.retorna_ganancia_unidad(self.sv_costo_bruto_pesos_unidad.get(), self.principal.sv_tasa_ganancia.get())
+                #print("importe ganancia unidad " + str(val1)) #
+
+                val2 = (val1 * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                #print("importe ganancia * cantidad " + str(val2)) #
+
+                self.sv_importe_ganancia_unidad.set(value=str(val1))
+                self.sv_importe_ganancia_xcanti.set(value=str(val2))
                 # -------------------------------------------------------------
 
                 # -------------------------------------------------------------
                 # 4 - Total final del componente por unidad y cantidad
 
-                # self.lista_calculos[4] = importe ganancia unidad
-                # self.lista_calculos[3] =  Costo BRUTO pesos unidad
-                total_final_unidad = self.lista_calculos[4] + self.lista_calculos[3]
-                # total_final_unidad = (float(self.sv_importe_ganancia_unidad.get()) +
-                #                       float(self.sv_costo_bruto_pesos_unidad.get()))
-                total_final_xcanti = (Decimal(total_final_unidad) * Decimal(self.sv_cantidad_vendida.get())).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP)
-                self.sv_precio_final_unidad.set(value=str(total_final_unidad))
-                self.sv_precio_final_xcanti.set(value=str(total_final_xcanti))
+                val1 = self.principal.retorna_total_final_unidad(self.sv_costo_bruto_pesos_unidad.get(), self.sv_importe_ganancia_unidad.get())
+                print("total importe venta unidad " + str(val1)) #
+
+                val2 = (val1 * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                #print("total importe venta * cantidad " + str(val2)) #
+
+                self.sv_precio_final_unidad.set(value=str(val1))
+                self.sv_precio_final_xcanti.set(value=str(val2))
                 # -------------------------------------------------------------
-
-                #seguir
-
 
             if que_campo == "totalpresupuesto":
 
-                """ Guardo todos los items que compnen el presupuesto """
+
+                """ Traigo todos los items que compnen el presupuesto de aux_presup"""
                 try:
                     datos = self.principal.var_obj_presup.consultar_presupuestos("aux_presup", "aux_presup")
                 except Exception as e:
@@ -2776,31 +2742,50 @@ class ClasePestanaDos(tk.Frame):
                     self.principal.var_obj_funcionnew.mostrar_error()
                     return
 
-                sumatot_presu   = 0
+                sumatot_presu_real   = 0
                 sumatot_redondo = 0
                 sumatot_costos  = 0
 
                 """ Itero dentro de los componentes y calculo los totales generales """
                 for row in datos:
 
-                    # total costos mas IVA
-                    val1 = (Decimal(row[11]) * (1 + (Decimal(row[5])/Decimal(100)))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                    sumatot_costos  += val1
-                    #sumatot_costos  += (row[11] * (1 + (row[5]/100)))
-                    sumatot_presu   += Decimal(row[8]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    # CALCULO COSTO BRUTO - (total costo neto pesos por unidad mas IVA) * cantidad -------
+
+                    # -----------------------------------------------------------------
+                    # retorna el importe del iva
+                    val1 = self.principal.retorna_iva(row[11], row[5]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    # retorna el importe de la percepcion
+                    val11 = self.principal.retorna_percepcion(row[11], row[12]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+                    # sumo (costo IVA + COSTO PERCEPCION + COSTO NETO) => (BRUTO)
+                    val2 = (val1 + val11 + Decimal(row[11])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    # print("(total costo bruto pesos por unidad) " + str(val2))
+                    # BRUTO * CANTIDAD
+                    val3 = (val2 * Decimal(row[6])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    # acumulo los costos
+                    sumatot_costos += val3
+                    #print("sumatoria del costo neto pesos por unidad mas IVA * cantidad " + str(sumatot_costos))
+                    # -----------------------------------------------------------------
+
+                    # -----------------------------------------------------------------
+                    # acumulo total presup "real" por cantidad
+                    sumatot_presu_real += (Decimal(row[8]) * Decimal(row[6])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                     sumatot_redondo += Decimal(row[9]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    # -----------------------------------------------------------------
 
                 """ La ganancia la calculo entre el total redondeado y el costo total bruto para todos los
                 articulos o componentes ingresadosde los articulos """
 
+                # -----------------------------------------------------------------
                 sumatot_ganancia = (Decimal(sumatot_redondo) - Decimal(sumatot_costos)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                # -----------------------------------------------------------------
 
                 # ganancia calculada sobre diferencia entre el "total redondeado" y el "costo total del articulo con IVA"
                 self.principal.sv_total_ganancia.set(value=str(sumatot_ganancia))
                 # total costos con IVA incluido
                 self.principal.sv_total_costos.set(value=str(sumatot_costos))
                 # Total del presupuesto real - sin redondeo
-                self.principal.sv_total_presup.set(value=str(sumatot_presu))
+                self.principal.sv_total_presup.set(value=str(sumatot_presu_real))
                 # total presupuesto redondeado
                 self.principal.sv_total_presup_redondo.set(value=str(sumatot_redondo))
 
@@ -2865,14 +2850,20 @@ class ClasePestanaDos(tk.Frame):
         lbl_neto_dolar_articulo.grid(row=0, column=0, padx=5, pady=2, sticky="w")
 
         # DOLARES Importe del IVA
-        val1 = (Decimal(self.sv_neto_dolar.get()) * (Decimal(self.sv_combo_tasa_iva.get()) / Decimal(100))).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP)
+        val1 = (Decimal(self.sv_neto_dolar.get()) * (Decimal(self.sv_combo_tasa_iva.get()) / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         self.iva_en_dolares = val1
 
-        val1 = (Decimal(self.iva_en_dolares) * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"),
-                                                                                                 rounding=ROUND_HALF_UP)
-        lbl_iva_dolar_articulo=tk.Label(self.frame_detalle_articulo,
-        text=f"DOLARES - Importe IVA x unidad: U$S {self.iva_en_dolares} - "
+
+
+
+        # DOLARES Importe de la PERCEPCION
+        # HACER................................
+
+
+
+
+        val1 = (Decimal(self.iva_en_dolares) * Decimal(self.sv_cantidad_vendida.get())).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        lbl_iva_dolar_articulo=tk.Label(self.frame_detalle_articulo, text=f"DOLARES - Importe IVA x unidad: U$S {self.iva_en_dolares} - "
              f"Total IVA: U$S {val1}")
         lbl_iva_dolar_articulo.grid(row=1, column=0, padx=5, pady=2, sticky="w")
 
@@ -2905,8 +2896,16 @@ class ClasePestanaDos(tk.Frame):
         self.iva_en_pesos = val1
 
 
-        lbl_iva_pesos_articulo=tk.Label(self.frame_detalle_articulo,
-        text=f"PESOS -      Importe IVA x unidad: $ {self.iva_en_pesos} - "
+
+
+        # PESOS Importe de la percepcion
+        # hacer ...........................................
+
+
+
+
+
+        lbl_iva_pesos_articulo=tk.Label(self.frame_detalle_articulo, text=f"PESOS -      Importe IVA x unidad: $ {self.iva_en_pesos} - "
              f"Total IVA: $ {self.iva_en_pesos * Decimal(self.sv_cantidad_vendida.get())}")
         lbl_iva_pesos_articulo.grid(row=4, column=0, padx=5, pady=2, sticky="w")
 
@@ -2965,6 +2964,19 @@ class ClasePestanaDos(tk.Frame):
         self.master.grab_set()
         self.master.focus_set()
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 """
     ejemplo de uso funcion mostrar error
     
@@ -2989,3 +3001,5 @@ class ClasePestanaDos(tk.Frame):
         self.set_status("❌ Error al guardar", "error")
         self.set_status("ℹ Buscando clientes...", "info")
 """
+
+

@@ -708,8 +708,10 @@ class ClaseArticulos(tk.Frame):
             self.lbl_imagen_art.bind("<Double-Button-1>", self.amplia_img)
         except FileNotFoundError:
             # SOLO entra acá si el archivo no existe
-            messagebox.showwarning("Imagen no encontrada", f"No se encontró la foto:\n{self.sv_imagen_Art.get()}")
+            self.status.set_status(f"⚠ No se encontro la foto:\n{self.sv_imagen_Art.get()}", "warn")
             return
+            # messagebox.showwarning("Imagen no encontrada", f"No se encontró la foto:\n{self.sv_imagen_Art.get()}")
+            # return
         except Exception as e:
             print(f"Error no controlado: {e}")
             self.varFuncion_new.mostrar_error()
@@ -1362,9 +1364,9 @@ class ClaseArticulos(tk.Frame):
     # Funcion utilizada por calcular para la validacion de campos
     def validar_campos(self):
 
-        def volver_al_campo(entry):
-            entry.focus_set()
-            entry.select_range(0, "end")
+        def volver_al_campo(campo):
+            campo.focus_set()
+            campo.select_range(0, "end")
 
         # 1. Depurar formato de todos los Entry editables
         for entry in (
@@ -1388,39 +1390,38 @@ class ClaseArticulos(tk.Frame):
         if precio_venta < 0:
             messagebox.showwarning("Cuidado", "Precio de venta negativo - invalido", parent=self)
             self.sv_total_precio_venta.set(value="0.00")
-            self.entry_total_precio_venta.after(10, lambda: volver_al_campo(self.entry_total_precio_venta))
+            self.entry_total_precio_venta.after(10, volver_al_campo, self.entry_total_precio_venta)
             return False
         if precio_venta < costo_bruto:
             messagebox.showwarning("Cuidado", "Tasa ganancia negativa - invalida", parent=self)
             self.sv_tasa_ganancia.set(value="0.00")
             self.sv_total_precio_venta.set(value="0.00")
-            self.entry_total_precio_venta.after(10, lambda: volver_al_campo(self.entry_total_precio_venta))
+            self.entry_total_precio_venta.after(10, volver_al_campo, self.entry_total_precio_venta)
             return False
         if tasa_percep < 0:
             messagebox.showwarning("Cuidado", "Tasa de percepcion negativa - invalido", parent=self)
             self.sv_tasa_percep.set(value="0.00")
-            self.entry_tasa_percep.after(10, lambda: volver_al_campo(self.entry_tasa_percep))
+            self.entry_total_precio_venta.after(10, volver_al_campo, self.entry_tasa_percep)
             return False
         if costo_neto_dolar < 0:
             messagebox.showwarning("Cuidado", "Valor costo dolar negativo - invalido", parent=self)
             self.sv_costo_neto_dolar.set(value="0.00")
-            self.entry_costo_neto_dolar.after(10, lambda: volver_al_campo(self.entry_costo_neto_dolar))
+            self.entry_total_precio_venta.after(10, volver_al_campo, self.entry_costo_neto_dolar)
             return False
         if costo_historico < 0:
             messagebox.showwarning("Cuidado", "Valor costo historico - invalido", parent=self)
             self.sv_costo_historico.set(value="0.00")
-            self.entry_costo_historico.after(10, lambda: volver_al_campo(self.entry_costo_historico))
+            self.entry_total_precio_venta.after(10, volver_al_campo, self.entry_costo_historico)
             return False
         return True
 
     def calcular(self, que_campo):
 
+        # Revisa valores y estructura de los campos numericos
         if not self.validar_campos():
             return False
 
-        #try:
-        a = 0
-        if a == 0:
+        try:
             self.lista_calculos = self.varFuncion_new.calcular_precio_articulos(
                 self.sv_costo_neto_dolar.get(),
                 self.sv_dolar_actual.get(),
@@ -1429,10 +1430,10 @@ class ClaseArticulos(tk.Frame):
                 self.sv_tasa_ganancia.get(),
                 self.sv_recargo_tarjeta.get(),
             )
-        # except ValueError as error:
-        #     self.varFuncion_new.mostrar_error(str(error))
-        #     self.status.set_status("❌ Revise los datos numéricos", "")
-        #     return
+        except ValueError as error:
+            self.varFuncion_new.mostrar_error(str(error))
+            self.status.set_status("❌ Revise los datos numéricos", "")
+            return
 
         self.lista_calculos.append(self.sv_dolar_actual.get())
 
@@ -1448,17 +1449,14 @@ class ClaseArticulos(tk.Frame):
         # print(self.lista_calculos[8]) # retorno_dolar_actual
 
         try:
-        # a = 0
-        # if a == 0:
-
-            # Verifica que costos no esten en cero, porque sino da error el calculo de precio de venta final (divide zero)
+            # Verifica que costos no este en cero/negativo, porque da error el calculo precio venta final (divide zero)
             if que_campo != "nada":
 
-                # lista_calculos[0] IM PORTE COSTO PESOS NETO
-                if Decimal(self.sv_costo_neto_dolar.get()) == 0 and self.lista_calculos[0] == 0:
+                # lista_calculos[0] IMPORTE COSTO PESOS NETO
+                if Decimal(self.sv_costo_neto_dolar.get()) <= 0 and self.lista_calculos[0] <= 0:
                     messagebox.showwarning("Cuidado", "Debe colocar costo", parent=self)
                     self.entry_costo_neto_dolar.focus()
-                    return
+                    return False
 
             if que_campo == "dolar":
 
@@ -1474,7 +1472,6 @@ class ClaseArticulos(tk.Frame):
                 #--------------------------------------------------------
                 # Calculo el costo en dolares a partir del ingreso de pesos
                 #--------------------------------------------------------
-                # self.lista_calculos[0] = costo neto pesos
                 # lista_calculos[8] = valor del dolar_hoy
                 # lista_calculos[0] = importe neto pesos
                 x_calc_dolar_neto = (Decimal(self.lista_calculos[0]) / Decimal(self.lista_calculos[8])).quantize(
@@ -1506,11 +1503,6 @@ class ClaseArticulos(tk.Frame):
                 # ----------------------------------------------------------------------
                 # self.lista_calculos[4] = importe de la ganancia
                 val1 = Decimal(str(self.lista_calculos[4])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                # if val1 < 0:
-                #     messagebox.showwarning("Cuidado", "Tasa ganancia negativa - invalida", parent=self)
-                #     self.sv_tasa_ganancia.set(value="0.00")
-                #     self.entry_tasa_ganancia.focus()
-                #     return
                 self.sv_total_ganancia.set(value=str(val1))
 
             elif que_campo == "totales":
@@ -1536,7 +1528,7 @@ class ClaseArticulos(tk.Frame):
                 except ValueError as error:
                     self.varFuncion_new.mostrar_error(str(error))
                     self.status.set_status("❌ Revise los datos numéricos", "")
-                    return
+                    return None
 
                 # añado a la lista el valor del dolar hoy, para manejarlo tambien como parametro
                 self.lista_calculos.append(self.sv_dolar_actual.get())
@@ -1557,7 +1549,7 @@ class ClaseArticulos(tk.Frame):
                 # self.lista_calculos[7] = IMPORTE TOTAL VENTA MAS RECARGO DE TARJETA
                 val1 = Decimal(str(self.lista_calculos[7])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 self.sv_total_precio_venta_mas10.set(value=str(val1))
-                return
+                return None
 
             elif que_campo == "limp":
 
@@ -1569,7 +1561,7 @@ class ClaseArticulos(tk.Frame):
                 self.sv_total_ganancia.set(value="0.00")
                 self.sv_costo_pesos_bruto.set(value="0.00")
                 self.sv_costo_dolar_bruto.set(value="0.00")
-                return
+                return None
 
             elif que_campo == "completo":
 
@@ -1688,12 +1680,12 @@ class ClaseArticulos(tk.Frame):
 
             self.status.set_status("❌ Except_error - Revise datos numericos", str(e))
             self.entry_costo_historico.focus()
-            return
+            return None
 
         except Exception as e:
             print(f"Error no controlado: {e}")
             self.varFuncion_new.mostrar_error()
-            return
+            return None
 
     # -----------------------------------------------------------------
     # FIN CALCULOS -*-
